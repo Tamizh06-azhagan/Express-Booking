@@ -1,0 +1,3578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- Allow the browser to send the page origin to OpenStreetMap tile servers. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Express Booking | Customer Dashboard</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..900&display=swap" rel="stylesheet">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+
+    <style>
+        /* =====================================================
+           DESIGN SYSTEM
+           A taxi dashboard: yellow is the cab roof-light, ink is
+           the instrument panel, white is the paper the trip is
+           written on. Red is kept for the wordmark and the needle.
+           ===================================================== */
+
+        :root {
+            --yellow: #ffc400;
+            --yellow-hi: #ffdc5c;
+            --yellow-deep: #e0a300;
+            --yellow-soft: #fff1b8;
+            --yellow-wash: #fffbea;
+            --yellow-ring: rgba(255, 196, 0, .38);
+
+            --ink: #0e0e10;
+            --ink-2: #19191d;
+            --ink-3: #2a2a30;
+            --ink-muted: #a0a0a9;
+
+            --red: #e4202c;
+
+            --paper: #f5f4ef;
+            --surface: #ffffff;
+            --line: #e6e3d9;
+            --line-2: #d3cfc2;
+
+            --text: #101012;
+            --text-2: #3b3b41;
+            --muted: #74747c;
+
+            --green: #11803d;
+            --green-soft: #e1f6e8;
+            --amber-ink: #7a5300;
+            --red-soft: #fde6e7;
+            --red-ink: #b3161f;
+
+            --shadow-1: 0 1px 2px rgba(14, 14, 16, .05), 0 6px 18px -10px rgba(14, 14, 16, .18);
+            --shadow-2: 0 1px 2px rgba(14, 14, 16, .05), 0 28px 56px -30px rgba(14, 14, 16, .34);
+            --shadow-yellow: 0 30px 60px -30px rgba(176, 116, 0, .6);
+
+            --r-xl: 28px;
+            --r-lg: 20px;
+            --r-md: 14px;
+            --r-sm: 11px;
+
+            --copy-size: clamp(16px, 1.5vw, 18px);
+
+            --font-display: "Bricolage Grotesque", "Figtree", system-ui, -apple-system, sans-serif;
+            --font: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            --ease: cubic-bezier(.2, .8, .2, 1);
+            --spring: cubic-bezier(.3, 1.45, .5, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: var(--font);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: var(--paper);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.5;
+        }
+
+        img,
+        svg {
+            display: block;
+        }
+
+        button,
+        input {
+            font: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .2s var(--ease), background-color .25s ease, box-shadow .3s ease, color .25s ease, border-color .25s ease;
+        }
+
+        button:active {
+            transform: translateY(1px) scale(.97);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--yellow-deep);
+            outline-offset: 2px;
+        }
+
+        .chat-input:focus-visible {
+            outline: none;
+        }
+
+        .ico {
+            display: inline-flex;
+            width: 15px;
+            height: 15px;
+            margin-right: 6px;
+            vertical-align: -2px;
+            flex-shrink: 0;
+        }
+
+        .ico svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ============ BUTTON MICRO-INTERACTIONS ============ */
+        /* A light sheen crosses every primary button on hover, and buttons lift on hover. */
+
+        .confirm-btn,
+        .send-btn,
+        .select-driver-btn,
+        .rating-submit,
+        .refresh-btn,
+        .history-hero-btn,
+        .logout-btn,
+        .cancel-btn,
+        .back-btn {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        .confirm-btn::after,
+        .send-btn::after,
+        .select-driver-btn::after,
+        .rating-submit::after,
+        .refresh-btn::after,
+        .history-hero-btn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%);
+            transform: translateX(-120%);
+            transition: transform .75s var(--ease);
+            pointer-events: none;
+        }
+
+        .confirm-btn:hover:not(:disabled)::after,
+        .send-btn:hover:not(:disabled)::after,
+        .select-driver-btn:hover::after,
+        .rating-submit:hover:not(:disabled)::after,
+        .refresh-btn:hover::after,
+        .history-hero-btn:hover::after {
+            transform: translateX(120%);
+        }
+
+        .confirm-btn:hover:not(:disabled):not(:active),
+        .select-driver-btn:hover:not(:active),
+        .rating-submit:hover:not(:disabled):not(:active),
+        .refresh-btn:hover:not(:active),
+        .history-hero-btn:hover:not(:active),
+        .send-btn:hover:not(:disabled):not(:active),
+        .logout-btn:hover:not(:active),
+        .cancel-btn:hover:not(:active),
+        .back-btn:hover:not(:active) {
+            transform: translateY(-2px);
+        }
+
+        .confirm-btn:active:not(:disabled),
+        .select-driver-btn:active,
+        .rating-submit:active:not(:disabled),
+        .refresh-btn:active,
+        .history-hero-btn:active,
+        .send-btn:active:not(:disabled),
+        .logout-btn:active,
+        .cancel-btn:active,
+        .back-btn:active {
+            transform: translateY(1px) scale(.97);
+        }
+
+        /* ============ NAVBAR ============ */
+        /* Three zones: logo (always left) | brand name (centered, large) | account (right) */
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 16px;
+            height: 84px;
+            padding: 0 clamp(16px, 3vw, 40px);
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 60%),
+                var(--ink);
+            color: #fff;
+        }
+
+        /* Taxi checker band under the navbar: the one signature detail */
+        .navbar::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -9px;
+            height: 9px;
+            background: repeating-conic-gradient(var(--yellow) 0% 25%, var(--ink) 0% 50%) 0 0 / 18px 18px;
+            pointer-events: none;
+        }
+
+        /* ============ LOGO (always left corner) ============ */
+
+        .brand-logo {
+            position: relative;
+            z-index: 1;
+            justify-self: start;
+            display: inline-flex;
+            align-items: center;
+            padding: 0;
+            border: none;
+            border-radius: 14px;
+            background: none;
+        }
+
+        .brand-mark {
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+            overflow: visible;
+            filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45));
+            transition: transform .7s var(--spring), filter .4s ease;
+        }
+
+        .brand-logo:hover .brand-mark {
+            transform: rotate(-8deg) scale(1.05);
+            filter: drop-shadow(0 10px 18px rgba(255, 196, 0, .25));
+        }
+
+        /* Needle: 0 to 180 and back, in a loop, like a car speed going up and down */
+        .brand-mark .needle {
+            transform-box: view-box;
+            transform-origin: 32px 33px;
+            animation: speedSweep 4.8s cubic-bezier(.45, 0, .55, 1) infinite;
+        }
+
+        .brand-logo:hover .brand-mark .needle {
+            animation-duration: 2.2s;
+        }
+
+        @keyframes speedSweep {
+            0%   { transform: rotate(-135deg); } /* 0 */
+            50%  { transform: rotate(135deg); }  /* 180 */
+            100% { transform: rotate(-135deg); } /* back to 0 */
+        }
+
+        /* ============ BRAND NAME (centered, large) ============ */
+
+        .brand {
+            position: relative;
+            z-index: 1;
+            justify-self: center;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .brand-text {
+            display: block;
+            font-family: var(--font-display);
+            font-size: clamp(22px, 2.7vw, 38px);
+            font-weight: 800;
+            letter-spacing: -.025em;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .brand-express {
+            color: var(--red);
+        }
+
+        .brand-booking {
+            color: #ffffff;
+        }
+
+        /* ============ NAV RIGHT: LOGOUT + PROFILE ============ */
+
+        .nav-right {
+            position: relative;
+            z-index: 1;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logout-btn {
+            padding: 10px 18px;
+            border-radius: var(--r-sm);
+            border: 1px solid rgba(255, 255, 255, .2);
+            background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .logout-btn::after {
+            display: none;
+        }
+
+        .logout-btn:hover {
+            background: var(--yellow);
+            border-color: var(--yellow);
+            color: var(--ink);
+            box-shadow: 0 10px 22px -12px rgba(255, 196, 0, .9);
+        }
+
+        .profile-wrap {
+            position: relative;
+        }
+
+        .profile-btn {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255, 196, 0, .6);
+            background: linear-gradient(180deg, #ffd43a, var(--yellow));
+            color: var(--ink);
+            box-shadow: 0 8px 18px -10px rgba(255, 196, 0, .9);
+        }
+
+        .profile-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .profile-btn[aria-expanded="true"] {
+            box-shadow: 0 0 0 4px rgba(255, 196, 0, .25);
+        }
+
+        .profile-menu {
+            position: absolute;
+            top: calc(100% + 14px);
+            right: 0;
+            width: 260px;
+            padding: 18px;
+            border-radius: var(--r-lg);
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: var(--shadow-2);
+            border: 1px solid var(--line);
+            display: none;
+        }
+
+        .profile-menu.open {
+            display: block;
+            animation: msgIn .25s var(--ease) both;
+        }
+
+        .profile-menu::before {
+            content: "";
+            position: absolute;
+            top: -7px;
+            right: 14px;
+            width: 14px;
+            height: 14px;
+            background: var(--surface);
+            border-left: 1px solid var(--line);
+            border-top: 1px solid var(--line);
+            transform: rotate(45deg);
+        }
+
+        .profile-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .profile-name {
+            margin-top: 6px;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -.01em;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-email {
+            margin-top: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-2);
+            overflow-wrap: anywhere;
+        }
+
+        .profile-divider {
+            height: 1px;
+            margin: 14px 0;
+            background: var(--line);
+        }
+
+        /* ============ LAYOUT ============ */
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: clamp(24px, 4vw, 44px) clamp(16px, 3vw, 32px) 80px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: rise .5s var(--ease) both;
+        }
+
+        .stack {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: clamp(16px, 2vw, 24px);
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--r-xl);
+            padding: clamp(18px, 2.4vw, 30px);
+            box-shadow: var(--shadow-1);
+            min-width: 0;
+        }
+
+        .panel-steps {
+            grid-column: 1 / -1;
+            padding: 18px clamp(16px, 2.4vw, 28px);
+        }
+
+        .panel-chat {
+            grid-column: 1;
+        }
+
+        .panel-drivers {
+            grid-column: 2;
+        }
+
+        /* ============ HERO ============ */
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: clamp(22px, 3vw, 36px) clamp(24px, 5vw, 64px) clamp(32px, 4.5vw, 56px);
+            margin-bottom: clamp(20px, 3vw, 30px);
+            border-radius: var(--r-xl);
+            background:
+                radial-gradient(90% 120% at 0% 0%, var(--yellow-hi) 0%, transparent 55%),
+                linear-gradient(135deg, #ffd21f 0%, var(--yellow) 55%, #f2b200 100%);
+            box-shadow: var(--shadow-yellow);
+            animation: rise .6s var(--ease) both;
+        }
+
+        /* Speedometer watermark behind the hero content */
+        .hero-gauge {
+            position: absolute;
+            width: min(700px, 120vw);
+            height: auto;
+            right: -12%;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: .2;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .hero-gauge .hero-needle {
+            transform-box: view-box;
+            transform-origin: 200px 200px;
+            animation: heroNeedle 7s cubic-bezier(.45, 0, .55, 1) infinite;
+        }
+
+        @keyframes heroNeedle {
+            0%   { transform: rotate(-135deg); } /* 0 */
+            50%  { transform: rotate(135deg); }  /* 180 */
+            100% { transform: rotate(-135deg); } /* back to 0 */
+        }
+
+        .hero-top {
+            position: relative;
+            z-index: 1;
+            margin-bottom: clamp(10px, 2vw, 20px);
+        }
+
+        /* "Welcome" uses the same font, size, weight and spacing as the hero heading below */
+        .hero-welcome {
+            position: relative;
+            z-index: 1;
+            display: block;
+            font-family: var(--font-display);
+            font-size: clamp(24px, 5vw, 76px);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -.04em;
+            white-space: nowrap;
+            color: var(--ink);
+        }
+
+        /* Paragraph below the hero heading */
+        .hero-sub {
+            font-family: var(--font);
+            font-size: var(--copy-size);
+            line-height: 1.6;
+        }
+
+        /* Single line heading with mixed styles */
+        .hero-title {
+            position: relative;
+            z-index: 1;
+            font-family: var(--font-display);
+            font-size: clamp(24px, 5vw, 76px);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -.04em;
+            white-space: nowrap;
+            color: var(--ink);
+        }
+
+        .ht-light {
+            font-weight: 400;
+        }
+
+        .ht-italic {
+            font-style: italic;
+            font-weight: 700;
+            color: var(--red);
+        }
+
+        .ht-bold {
+            font-weight: 800;
+        }
+
+        .ht-outline {
+            font-weight: 800;
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--ink);
+        }
+
+        .hero-body {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+            align-items: end;
+            gap: clamp(24px, 4vw, 56px);
+            margin-top: clamp(18px, 2.6vw, 30px);
+        }
+
+        .hero-sub {
+            max-width: 470px;
+            color: rgba(14, 14, 16, .78);
+        }
+
+        .hero-carousel {
+            position: relative;
+            width: 100%;
+            min-height: 132px;
+        }
+
+        .hero-slide {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            opacity: 0;
+            transform: translateY(12px) scale(.99);
+            pointer-events: none;
+            transition: opacity .5s ease, transform .6s var(--ease);
+        }
+
+        .hero-slide.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .glass-stat {
+            padding: 22px 18px;
+            border-radius: var(--r-lg);
+            background: linear-gradient(180deg, var(--ink-2), var(--ink));
+            color: #fff;
+            box-shadow: 0 20px 34px -20px rgba(14, 14, 16, .75);
+            transition: transform .3s var(--spring);
+        }
+
+        .glass-stat:hover {
+            transform: translateY(-3px);
+        }
+
+        .glass-stat .value {
+            font-family: var(--font-display);
+            font-size: clamp(34px, 4vw, 42px);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -.03em;
+            font-variant-numeric: tabular-nums;
+            color: var(--yellow);
+        }
+
+        .glass-stat .label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-muted);
+            margin-top: 12px;
+        }
+
+        .history-hero-btn {
+            width: 100%;
+            min-height: 132px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 24px 26px;
+            border: none;
+            border-radius: var(--r-lg);
+            background: linear-gradient(180deg, #ffffff, #fbfaf6);
+            color: var(--ink);
+            text-align: left;
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            box-shadow: 0 20px 34px -20px rgba(14, 14, 16, .55);
+        }
+
+        .history-hero-btn span {
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .history-hero-btn:hover {
+            box-shadow: 0 30px 44px -22px rgba(14, 14, 16, .65);
+        }
+
+        /* ============ STEPPER ============ */
+
+        .stepper {
+            display: flex;
+            align-items: center;
+        }
+
+        .step {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .step:not(:last-child)::after {
+            content: "";
+            flex: 1;
+            height: 2px;
+            margin: 0 clamp(8px, 1.6vw, 16px);
+            border-radius: 2px;
+            background: var(--line-2);
+            transition: background-color .5s ease;
+        }
+
+        .step.done:not(:last-child)::after {
+            background: var(--green);
+        }
+
+        .step-dot {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            background: var(--paper);
+            border: 1.5px solid var(--line-2);
+            color: var(--muted);
+            transition: all .4s var(--ease);
+        }
+
+        .step-label {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .step.done .step-dot {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+        }
+
+        .step.current .step-dot {
+            background: var(--yellow);
+            border-color: var(--ink);
+            color: var(--ink);
+            box-shadow: 0 0 0 5px var(--yellow-ring);
+        }
+
+        .step.current .step-label,
+        .step.done .step-label {
+            color: var(--ink);
+        }
+
+        /* ============ PANEL HEADINGS ============ */
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .panel-head h2 {
+            font-family: var(--font-display);
+            font-size: clamp(21px, 2.2vw, 25px);
+            font-weight: 800;
+            letter-spacing: -.02em;
+            line-height: 1.15;
+        }
+
+        .panel-head p {
+            font-size: 14px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .tag {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 13px;
+            border-radius: 999px;
+            background: var(--ink);
+            color: var(--yellow);
+            white-space: nowrap;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+        }
+
+        /* ============ CHAT ============ */
+
+        .chat-box {
+            height: clamp(320px, 50vh, 420px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 18px;
+            border-radius: var(--r-lg);
+            background: var(--paper);
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
+        }
+
+        .chat-box::-webkit-scrollbar,
+        .driver-list::-webkit-scrollbar,
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-box::-webkit-scrollbar-thumb,
+        .driver-list::-webkit-scrollbar-thumb,
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(14, 14, 16, .16);
+            border-radius: 6px;
+        }
+
+        .message {
+            max-width: 84%;
+            padding: 13px 16px;
+            font-size: 15px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            border-radius: 18px;
+            animation: msgIn .35s var(--ease) both;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: var(--surface);
+            color: var(--text-2);
+            border: 1px solid var(--line);
+            border-bottom-left-radius: 6px;
+            box-shadow: var(--shadow-1);
+            cursor: default;
+        }
+
+        .bot-message.typing {
+            cursor: pointer;
+        }
+
+        /* Blinking caret while a bot reply is being typed */
+        .bot-message.typing::after {
+            content: "";
+            display: inline-block;
+            width: 2px;
+            height: 1.05em;
+            margin-left: 3px;
+            vertical-align: -2px;
+            background: var(--yellow-deep);
+            border-radius: 1px;
+            animation: caret .9s steps(1) infinite;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(180deg, #ffd43a, var(--yellow));
+            color: var(--ink);
+            font-weight: 700;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 8px 18px -12px rgba(176, 116, 0, .8);
+        }
+
+        .typing-bubble {
+            display: inline-flex;
+            gap: 5px;
+            padding: 6px 2px;
+        }
+
+        .typing-bubble span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--yellow-deep);
+            animation: bounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-bubble span:nth-child(2) { animation-delay: .15s; }
+        .typing-bubble span:nth-child(3) { animation-delay: .3s; }
+
+        .composer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            padding: 6px 6px 6px 18px;
+            background: var(--surface);
+            border: 1.5px solid var(--line-2);
+            border-radius: 18px;
+            transition: border-color .25s ease, box-shadow .25s ease;
+        }
+
+        .composer:focus-within {
+            border-color: var(--ink);
+            box-shadow: 0 0 0 4px var(--yellow-ring);
+        }
+
+        .chat-input {
+            flex: 1;
+            min-width: 0;
+            height: 46px;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 16px;
+        }
+
+        .chat-input::placeholder {
+            color: #9b9ba3;
+        }
+
+        .send-btn {
+            width: 54px;
+            height: 48px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(180deg, var(--ink-3), var(--ink));
+            color: var(--yellow);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 18px -12px rgba(14, 14, 16, .9);
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            transition: transform .3s var(--spring);
+        }
+
+        .send-btn:hover:not(:disabled) svg {
+            transform: translateX(3px);
+        }
+
+        /* Send button spinner while the bot is thinking */
+        .send-btn.is-loading svg {
+            opacity: 0;
+        }
+
+        .send-btn.is-loading::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 18px;
+            height: 18px;
+            margin: -9px 0 0 -9px;
+            border: 2.5px solid rgba(255, 196, 0, .3);
+            border-top-color: var(--yellow);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .chat-hint {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
+        .alert {
+            display: none;
+            padding: 13px 16px;
+            border-radius: var(--r-md);
+            font-size: 14px;
+            line-height: 1.55;
+            margin-top: 14px;
+            animation: msgIn .35s var(--ease) both;
+        }
+
+        .alert.success {
+            display: block;
+            background: var(--green-soft);
+            color: #0f6b34;
+        }
+
+        .alert.error {
+            display: block;
+            background: var(--red-soft);
+            color: var(--red-ink);
+        }
+
+        /* ============ DRIVERS ============ */
+
+        .driver-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: clamp(380px, 60vh, 580px);
+            overflow-y: auto;
+            padding: 2px 6px 2px 2px;
+        }
+
+        .driver-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 18px;
+            border-radius: var(--r-lg);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-1);
+            transition: transform .35s var(--spring), box-shadow .3s ease, border-color .3s ease;
+            animation: msgIn .4s var(--ease) both;
+        }
+
+        .driver-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--yellow-deep);
+            box-shadow: var(--shadow-2);
+        }
+
+        .driver-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .driver-name {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -.01em;
+            overflow-wrap: anywhere;
+        }
+
+        .driver-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--green);
+            background: var(--green-soft);
+            padding: 5px 11px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .driver-status::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+        }
+
+        .driver-details {
+            font-size: 14px;
+            color: var(--text-2);
+            line-height: 1.85;
+        }
+
+        .driver-details .ico {
+            color: var(--muted);
+        }
+
+        .select-driver-btn {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px;
+            border: none;
+            border-radius: var(--r-sm);
+            background: linear-gradient(180deg, var(--ink-3), var(--ink));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 18px -14px rgba(14, 14, 16, .9);
+        }
+
+        .select-driver-btn:hover {
+            background: linear-gradient(180deg, #ffd43a, var(--yellow));
+            color: var(--ink);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 12px 22px -12px rgba(176, 116, 0, .9);
+        }
+
+        .select-driver-btn:disabled {
+            opacity: .55;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 34px 18px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.8;
+            border: 1.5px dashed var(--line-2);
+            border-radius: var(--r-lg);
+            background: var(--paper);
+        }
+
+        .skeleton {
+            height: 96px;
+            border-radius: var(--r-lg);
+            background: linear-gradient(90deg, #efeee8 25%, #fbfaf6 50%, #efeee8 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite linear;
+        }
+
+        /* ============ ROUTE PREVIEW ============ */
+
+        .route-preview {
+            grid-column: 1 / -1;
+            display: none;
+        }
+
+        .route-preview.active {
+            display: block;
+            animation: rise .45s var(--ease) both;
+        }
+
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .route-header h2 {
+            font-family: var(--font-display);
+            font-size: clamp(24px, 3vw, 30px);
+            font-weight: 800;
+            letter-spacing: -.02em;
+        }
+
+        .route-header p {
+            font-size: 15px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .close-route-btn {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border: 1px solid var(--line-2);
+            border-radius: 13px;
+            background: var(--surface);
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        .close-route-btn:hover {
+            background: var(--ink);
+            color: #fff;
+            border-color: var(--ink);
+            transform: rotate(90deg);
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .four-col {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .info {
+            min-width: 0;
+            padding: 16px 18px;
+            border-radius: var(--r-md);
+            background: var(--paper);
+            border: 1px solid var(--line);
+            overflow-wrap: anywhere;
+        }
+
+        .info small {
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .info strong {
+            font-size: 16px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .info-pickup {
+            background: var(--yellow-wash);
+            border-color: rgba(224, 163, 0, .35);
+        }
+
+        .info-destination {
+            background: var(--ink);
+            border-color: var(--ink);
+        }
+
+        .info-destination small {
+            color: var(--ink-muted);
+        }
+
+        .info-destination strong {
+            color: #fff;
+        }
+
+        .fare-box {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: clamp(20px, 3vw, 28px);
+            margin: 16px 0 18px;
+            border-radius: var(--r-lg);
+            background: linear-gradient(160deg, var(--ink-2), var(--ink));
+            color: #fff;
+            box-shadow: 0 24px 40px -24px rgba(14, 14, 16, .85);
+        }
+
+        .fare-box::before {
+            content: "";
+            position: absolute;
+            right: -60px;
+            top: -60px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            border: 14px solid rgba(255, 196, 0, .08);
+        }
+
+        .fare-box small {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink-muted);
+        }
+
+        .fare-amount {
+            font-family: var(--font-display);
+            font-size: clamp(40px, 5vw, 52px);
+            font-weight: 800;
+            letter-spacing: -.03em;
+            font-variant-numeric: tabular-nums;
+            color: var(--yellow);
+            margin-top: 6px;
+            line-height: 1;
+        }
+
+        .fare-rate {
+            position: relative;
+            font-size: 14px;
+            color: var(--ink-muted);
+            text-align: right;
+            line-height: 1.6;
+        }
+
+        .fare-rate span {
+            color: #fff;
+            font-weight: 800;
+        }
+
+        #routeMap {
+            width: 100%;
+            height: clamp(280px, 40vw, 400px);
+            border-radius: var(--r-lg);
+            border: 1px solid var(--line);
+            z-index: 1;
+            background: #eee;
+        }
+
+        .map-fallback {
+            padding: 40px 18px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .map-caption {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 12px;
+            line-height: 1.6;
+        }
+
+        .confirm-area {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .cancel-btn {
+            min-height: 50px;
+            padding: 0 24px;
+            border: 1.5px solid var(--line-2);
+            border-radius: var(--r-md);
+            background: var(--surface);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .cancel-btn:hover {
+            background: var(--paper);
+            border-color: var(--muted);
+        }
+
+        .confirm-btn {
+            min-height: 50px;
+            padding: 0 32px;
+            border: none;
+            border-radius: var(--r-md);
+            background: linear-gradient(180deg, #ffd43a, var(--yellow));
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 800;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 12px 24px -14px rgba(176, 116, 0, 1);
+        }
+
+        .confirm-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, var(--ink-3), var(--ink));
+            color: var(--yellow);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 16px 28px -14px rgba(14, 14, 16, .9);
+        }
+
+        /* ============ HISTORY PAGE ============ */
+
+        .history-page-panel {
+            padding: clamp(20px, 3vw, 34px);
+        }
+
+        .history-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 26px;
+            flex-wrap: wrap;
+        }
+
+        .history-top h1 {
+            font-family: var(--font-display);
+            font-size: clamp(30px, 3.4vw, 42px);
+            font-weight: 800;
+            letter-spacing: -.03em;
+            line-height: 1.05;
+        }
+
+        .history-top p {
+            font-size: 15px;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .refresh-btn,
+        .back-btn {
+            min-height: 46px;
+            padding: 0 18px;
+            border-radius: var(--r-md);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .refresh-btn {
+            border: none;
+            background: linear-gradient(180deg, #ffd43a, var(--yellow));
+            color: var(--ink);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 10px 18px -12px rgba(176, 116, 0, .9);
+        }
+
+        .refresh-btn:hover {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 14px 24px -12px rgba(176, 116, 0, .9);
+        }
+
+        .back-btn {
+            border: 1.5px solid var(--line-2);
+            background: var(--surface);
+        }
+
+        .back-btn:hover {
+            background: var(--paper);
+        }
+
+        .history-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .booking-card {
+            padding: clamp(18px, 2vw, 22px);
+            border-radius: var(--r-lg);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-1);
+            transition: transform .35s var(--spring), box-shadow .3s ease;
+            animation: msgIn .4s var(--ease) both;
+        }
+
+        .booking-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-2);
+        }
+
+        .booking-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .booking-id {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -.01em;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: capitalize;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--paper);
+            color: var(--text-2);
+        }
+
+        .status-badge.pending {
+            background: var(--yellow-soft);
+            color: var(--amber-ink);
+        }
+
+        .status-badge.accepted {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .status-badge.rejected {
+            background: var(--red-soft);
+            color: var(--red-ink);
+        }
+
+        .booking-route {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .place {
+            padding: 14px 15px;
+            border-radius: var(--r-md);
+            background: var(--paper);
+            border: 1px solid var(--line);
+        }
+
+        .place small {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .place strong {
+            font-size: 15px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .booking-meta {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .booking-meta div {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .booking-meta strong {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            margin-top: 3px;
+            overflow-wrap: anywhere;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ============ RATING ROW ============ */
+
+        .rating-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 14px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--line-2);
+        }
+
+        .rating-label {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-2);
+        }
+
+        .stars {
+            display: inline-flex;
+            gap: 2px;
+        }
+
+        .star {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            font-size: 28px;
+            line-height: 1;
+            color: #d9d5c6;
+            transition: transform .25s var(--spring), color .2s ease;
+        }
+
+        .star:hover:not(:disabled),
+        .star.hover {
+            transform: scale(1.2);
+            color: var(--yellow-deep);
+        }
+
+        .star.filled {
+            color: var(--yellow-deep);
+            animation: starPop .4s var(--spring) both;
+        }
+
+        .star:disabled {
+            cursor: default;
+            opacity: 1;
+        }
+
+        .rating-submit {
+            min-height: 40px;
+            padding: 0 20px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(180deg, var(--ink-3), var(--ink));
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 18px -12px rgba(14, 14, 16, .9);
+        }
+
+        .rating-submit:hover:not(:disabled) {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 14px 22px -12px rgba(14, 14, 16, .9);
+        }
+
+        .rating-thanks {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--green);
+        }
+
+        .rating-error {
+            width: 100%;
+            font-size: 13px;
+            color: var(--red-ink);
+        }
+
+        .history-note {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 22px;
+            text-align: center;
+        }
+
+        /* ============ ANIMATIONS ============ */
+
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+            40%           { transform: translateY(-5px); opacity: 1; }
+        }
+
+        @keyframes caret {
+            50% { opacity: 0; }
+        }
+
+        @keyframes shimmer {
+            from { background-position: 200% 0; }
+            to   { background-position: -200% 0; }
+        }
+
+        @keyframes starPop {
+            0%   { transform: scale(.6); }
+            100% { transform: scale(1); }
+        }
+
+        /* ============ RESPONSIVE ============ */
+
+        /* Large laptops: keep two columns, let the hero breathe */
+        @media (min-width: 1440px) {
+            .container {
+                padding-top: 52px;
+            }
+        }
+
+        /* Tablets and small laptops */
+        @media (max-width: 1040px) {
+            .hero-body {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-carousel {
+                max-width: 460px;
+            }
+
+            .stack {
+                grid-template-columns: 1fr;
+            }
+
+            .panel-chat,
+            .panel-drivers {
+                grid-column: 1;
+            }
+
+            .history-list {
+                grid-template-columns: 1fr;
+            }
+
+            .four-col {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* Phones */
+        @media (max-width: 640px) {
+            .navbar {
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                gap: 10px;
+                height: 74px;
+            }
+
+            .brand-mark {
+                width: 40px;
+                height: 40px;
+            }
+
+            .brand-text {
+                font-size: clamp(18px, 5.2vw, 26px);
+            }
+
+            .logout-btn {
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+
+            .profile-btn {
+                width: 38px;
+                height: 38px;
+            }
+
+            .profile-menu {
+                width: 240px;
+            }
+
+            .hero {
+                padding: 22px 20px 30px;
+                border-radius: 24px;
+            }
+
+            /* Welcome and heading both wrap together on small screens */
+            .hero-welcome,
+            .hero-title {
+                white-space: normal;
+                font-size: clamp(26px, 8vw, 40px);
+            }
+
+            .hero-carousel {
+                max-width: none;
+            }
+
+            .history-hero-btn {
+                min-height: 112px;
+                font-size: 22px;
+            }
+
+            .panel {
+                padding: 18px 16px;
+                border-radius: 22px;
+            }
+
+            .panel-steps {
+                padding: 14px 12px;
+            }
+
+            .step {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .step:not(:last-child)::after {
+                margin: 0 4px;
+            }
+
+            .step-dot {
+                width: 32px;
+                height: 32px;
+            }
+
+            .step-label {
+                font-size: 12px;
+            }
+
+            .chat-box {
+                height: 340px;
+                padding: 14px;
+            }
+
+            .message {
+                max-width: 92%;
+            }
+
+            .composer {
+                padding-left: 14px;
+            }
+
+            .chat-input {
+                font-size: 16px;
+            }
+
+            .route-preview {
+                padding: 18px 16px;
+            }
+
+            .two-col,
+            .booking-route {
+                grid-template-columns: 1fr;
+            }
+
+            .four-col {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .info {
+                padding: 14px;
+            }
+
+            .fare-box {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .fare-rate {
+                text-align: left;
+            }
+
+            .confirm-area,
+            .history-top {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .confirm-area button {
+                width: 100%;
+            }
+
+            .history-actions {
+                justify-content: stretch;
+            }
+
+            .history-actions button {
+                flex: 1;
+            }
+
+            .history-page-panel {
+                padding: 18px 16px;
+            }
+
+            .booking-meta {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .star {
+                width: 34px;
+                height: 34px;
+                font-size: 28px;
+            }
+        }
+
+        /* Small phones: let the brand name wrap onto two centered lines if needed */
+        @media (max-width: 380px) {
+            .brand-text {
+                white-space: normal;
+                font-size: 18px;
+            }
+
+            .four-col {
+                grid-template-columns: 1fr;
+            }
+
+            .booking-meta {
+                grid-template-columns: 1fr;
+            }
+
+            .stepper .step-label {
+                font-size: 11px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ============ NAVBAR ============ -->
+    <header class="navbar">
+
+        <!-- Logo: always in the left corner. Tap it to go back to the dashboard. -->
+        <button class="brand-logo" type="button" onclick="closeBookingHistory()" aria-label="Express Booking home">
+            <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                    <linearGradient id="lgTile" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ffe98a"/>
+                        <stop offset=".5" stop-color="#ffc400"/>
+                        <stop offset="1" stop-color="#d88f00"/>
+                    </linearGradient>
+                    <linearGradient id="lgChrome" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#ffffff"/>
+                        <stop offset=".38" stop-color="#b6b6be"/>
+                        <stop offset=".62" stop-color="#5a5a63"/>
+                        <stop offset=".86" stop-color="#eeeef3"/>
+                        <stop offset="1" stop-color="#8b8b95"/>
+                    </linearGradient>
+                    <radialGradient id="lgDial" cx=".5" cy=".36" r=".74">
+                        <stop offset="0" stop-color="#3d3d44"/>
+                        <stop offset=".62" stop-color="#17171c"/>
+                        <stop offset="1" stop-color="#060608"/>
+                    </radialGradient>
+                    <linearGradient id="lgNeedle" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ff7a6e"/>
+                        <stop offset=".5" stop-color="#e4202c"/>
+                        <stop offset="1" stop-color="#8c0b14"/>
+                    </linearGradient>
+                    <linearGradient id="lgZone" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ffb347"/>
+                        <stop offset="1" stop-color="#ff4d2e"/>
+                    </linearGradient>
+                    <filter id="lgTileShadow" x="-15%" y="-15%" width="130%" height="140%">
+                        <feDropShadow dx="0" dy="2" stdDeviation="1.4" flood-color="#6b4a00" flood-opacity=".4"/>
+                    </filter>
+                    <filter id="lgNeedleShadow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feDropShadow dx=".6" dy="1.1" stdDeviation=".7" flood-color="#000" flood-opacity=".5"/>
+                    </filter>
+                </defs>
+
+                <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#lgTile)" filter="url(#lgTileShadow)"/>
+                <rect x="2.6" y="2.6" width="58.8" height="58.8" rx="16.4" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/>
+                <path d="M6.5 20.5 Q32 4 57.5 20.5 L57.5 26 Q32 13 6.5 26 Z" fill="#ffffff" opacity=".22"/>
+
+                <circle cx="32" cy="33" r="21.2" fill="url(#lgChrome)"/>
+                <circle cx="32" cy="33" r="18.4" fill="url(#lgDial)"/>
+
+                <path d="M40.61 20.11 A15.5 15.5 0 0 1 42.96 43.96" fill="none" stroke="url(#lgZone)" stroke-width="2.4" stroke-linecap="round"/>
+
+                <g stroke="#f4f4f7" stroke-width="1.5" stroke-linecap="round">
+                    <line x1="20.26" y1="44.74" x2="22.53" y2="42.47"/>
+                    <line x1="15.72" y1="36.24" x2="18.86" y2="35.61"/>
+                    <line x1="16.66" y1="26.65" x2="19.62" y2="27.87"/>
+                    <line x1="22.78" y1="19.19" x2="24.56" y2="21.86"/>
+                    <line x1="32" y1="16.4" x2="32" y2="19.6"/>
+                    <line x1="41.22" y1="19.19" x2="39.44" y2="21.86"/>
+                    <line x1="47.34" y1="26.65" x2="44.38" y2="27.87"/>
+                    <line x1="48.28" y1="36.24" x2="45.14" y2="35.61"/>
+                    <line x1="43.74" y1="44.74" x2="41.47" y2="42.47"/>
+                </g>
+
+                <ellipse cx="32" cy="23.5" rx="11" ry="4.2" fill="#ffffff" opacity=".12"/>
+
+                <g class="needle" filter="url(#lgNeedleShadow)">
+                    <path d="M30.9 34.4 L32 18.4 L33.1 34.4 L32 37.4 Z" fill="url(#lgNeedle)"/>
+                </g>
+
+                <circle cx="32" cy="33" r="4.6" fill="url(#lgChrome)"/>
+                <circle cx="32" cy="33" r="2.6" fill="#101013"/>
+                <circle cx="31.2" cy="32.2" r=".8" fill="#ffffff" opacity=".7"/>
+            </svg>
+        </button>
+
+        <!-- Brand name: centered and large. Express in red, Booking in white. -->
+        <div class="brand">
+            <span class="brand-text"><span class="brand-express">Express</span> <span class="brand-booking">Booking</span></span>
+        </div>
+
+        <div class="nav-right">
+            <button class="logout-btn" onclick="logout()">Logout</button>
+
+            <div class="profile-wrap">
+                <button
+                    class="profile-btn"
+                    id="profileBtn"
+                    type="button"
+                    aria-label="Show profile"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    aria-controls="profileMenu"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>
+                    </svg>
+                </button>
+
+                <div class="profile-menu" id="profileMenu" role="dialog" aria-label="Profile">
+                    <div class="profile-label">Signed in as</div>
+                    <div class="profile-name" id="profileName">Customer</div>
+                    <div class="profile-email" id="profileEmail">Email not available</div>
+                    <div class="profile-divider"></div>
+                </div>
+            </div>
+        </div>
+
+    </header>
+
+
+    <main class="container">
+
+        <!-- ============ DASHBOARD PAGE ============ -->
+        <div id="dashboardPage" class="page active">
+
+            <!-- HERO -->
+            <section class="hero">
+
+                <!-- Speedometer watermark: needle sweeps 0 to 180 and back -->
+                <svg class="hero-gauge" viewBox="0 0 400 400" aria-hidden="true">
+                    <circle cx="200" cy="200" r="190" fill="none" stroke="#0e0e10" stroke-width="2"/>
+                    <circle cx="200" cy="200" r="182" fill="none" stroke="#0e0e10" stroke-width="8"/>
+
+                    <path d="M93.93 306.07 A150 150 0 1 1 306.07 306.07" fill="none" stroke="#0e0e10" stroke-width="3"/>
+                    <path d="M350 200 A150 150 0 0 1 306.07 306.07" fill="none" stroke="#e4202c" stroke-width="10"/>
+
+                    <g stroke="#0e0e10" stroke-width="2" stroke-linecap="round">
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(-120 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(-105 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(-75 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(-60 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(-30 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(-15 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(15 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(30 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(60 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(75 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(105 200 200)"/>
+                        <line x1="200" y1="40" x2="200" y2="50" transform="rotate(120 200 200)"/>
+                    </g>
+
+                    <g stroke="#0e0e10" stroke-width="4" stroke-linecap="round">
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(-135 200 200)"/>
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(-90 200 200)"/>
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(-45 200 200)"/>
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(0 200 200)"/>
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(45 200 200)"/>
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(90 200 200)"/>
+                        <line x1="200" y1="32" x2="200" y2="50" transform="rotate(135 200 200)"/>
+                    </g>
+
+                    <g font-family="Bricolage Grotesque, Figtree, sans-serif" font-size="22" font-weight="800" fill="#0e0e10" text-anchor="middle" dominant-baseline="middle">
+                        <text x="111.6" y="288.4">0</text>
+                        <text x="75" y="200">30</text>
+                        <text x="111.6" y="111.6">60</text>
+                        <text x="200" y="75">90</text>
+                        <text x="288.4" y="111.6">120</text>
+                        <text x="325" y="200">150</text>
+                        <text x="288.4" y="288.4">180</text>
+                    </g>
+                    <text x="200" y="262" font-family="Figtree, sans-serif" font-size="14" font-weight="700" fill="#0e0e10" text-anchor="middle">km/h</text>
+
+                    <g class="hero-needle">
+                        <path d="M195.5 200 L200 36 L204.5 200 Z" fill="#e4202c"/>
+                    </g>
+
+                    <circle cx="200" cy="200" r="14" fill="#0e0e10"/>
+                    <circle cx="200" cy="200" r="5" fill="#f5f4ef"/>
+                </svg>
+
+                <!-- Welcome: same font, size and style as the heading below -->
+                <div class="hero-top">
+                    <span class="hero-welcome"><span class="ht-light">Welcome</span></span>
+                </div>
+
+                <!-- Single line heading with mixed styles -->
+                <h1 class="hero-title">
+                    <span class="ht-light">Where are</span>
+                    <span class="ht-italic">you</span>
+                    <span class="ht-bold">heading</span>
+                    <span class="ht-outline">today?</span>
+                </h1>
+
+                <div class="hero-body">
+
+                    <p class="hero-sub">Tell our AI agent where you want to go. We will find an available driver and prepare your trip.</p>
+
+                    <div class="hero-carousel" id="heroCarousel">
+
+                        <div class="hero-slide active" id="heroStatsSlide">
+                            <div class="hero-stats">
+                                <div class="glass-stat">
+                                    <div class="value" id="statAvailable">—</div>
+                                    <div class="label">Drivers registered</div>
+                                </div>
+                                <div class="glass-stat">
+                                    <div class="value">24/7</div>
+                                    <div class="label">AI assistant</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hero-slide" id="heroHistorySlide">
+                            <button class="history-hero-btn" onclick="openBookingHistory()">
+                                Bookings History
+                                <span>View your booking status →</span>
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="stack">
+
+                <!-- PROGRESS STEPPER -->
+                <div class="panel panel-steps">
+                    <div class="stepper" id="stepper">
+                        <div class="step current" data-step="0">
+                            <div class="step-dot">1</div>
+                            <div class="step-label">Trip</div>
+                        </div>
+                        <div class="step" data-step="1">
+                            <div class="step-dot">2</div>
+                            <div class="step-label">Pickup</div>
+                        </div>
+                        <div class="step" data-step="2">
+                            <div class="step-dot">3</div>
+                            <div class="step-label">Confirm</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI CHAT -->
+                <div class="panel panel-chat">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>AI Booking Assistant</h2>
+                            <p>Describe your trip in simple English</p>
+                        </div>
+                        <span class="tag">Express AI</span>
+                    </div>
+
+                    <div class="chat-box" id="chatBox" role="log" aria-live="polite" aria-relevant="additions">
+                        <div class="message bot-message">Hello! Welcome to Express Booking. 👋
+
+I can help you book a driver. Please tell me:
+• Your pickup location
+• Your destination
+• Travel date and time
+• Preferred driver name (optional)
+
+Example: Book Tamizh driver from Chennai to Trichy on 2026-12-04 at 5 PM.</div>
+                    </div>
+
+                    <div class="composer">
+                        <input
+                            type="text"
+                            id="chatInput"
+                            class="chat-input"
+                            aria-label="Type your booking request"
+                            placeholder="Type your booking request..."
+                            autocomplete="off"
+                        >
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()" aria-label="Send message">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+                        </button>
+                    </div>
+
+                    <p class="chat-hint">Press Enter to send your message.</p>
+
+                    <div id="chatAlert" class="alert"></div>
+
+                </div>
+
+                <!-- AVAILABLE DRIVERS -->
+                <div class="panel panel-drivers">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>Available Drivers</h2>
+                            <p>Drivers registered on our platform</p>
+                        </div>
+                        <span class="tag" id="driverCountBadge">Loading</span>
+                    </div>
+
+                    <div class="driver-list" id="driverList">
+                        <div class="skeleton"></div>
+                    </div>
+
+                </div>
+
+                <!-- ROUTE PREVIEW -->
+                <section class="panel route-preview" id="routePreview">
+
+                    <div class="route-header">
+                        <div>
+                            <h2>Review Your Trip</h2>
+                            <p>Your driver is available. Check the route and estimated fare.</p>
+                        </div>
+                        <button class="close-route-btn" onclick="hideRoutePreview()" aria-label="Close route preview">×</button>
+                    </div>
+
+                    <div class="two-col">
+                        <div class="info info-pickup">
+                            <small><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>Pickup Location</small>
+                            <strong id="routeSource">-</strong>
+                        </div>
+                        <div class="info info-destination">
+                            <small><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span>Destination</small>
+                            <strong id="routeDestination">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="four-col">
+                        <div class="info">
+                            <small>Driver</small>
+                            <strong id="routeDriver">-</strong>
+                        </div>
+                        <div class="info">
+                            <small>Travel Date</small>
+                            <strong id="routeDate">-</strong>
+                        </div>
+                        <div class="info">
+                            <small>Travel Time</small>
+                            <strong id="routeTime">-</strong>
+                        </div>
+                        <div class="info">
+                            <small>Car</small>
+                            <strong id="routeCar">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="four-col">
+                        <div class="info">
+                            <small>Distance</small>
+                            <strong id="routeDistance">-</strong>
+                        </div>
+                        <div class="info">
+                            <small>Estimated Duration</small>
+                            <strong id="routeDuration">-</strong>
+                        </div>
+                        <div class="info">
+                            <small>Car Number</small>
+                            <strong id="routeCarNumber">-</strong>
+                        </div>
+                        <div class="info">
+                            <small>Driver Experience</small>
+                            <strong id="routeExperience">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="fare-box">
+                        <div>
+                            <small>Estimated Trip Fare</small>
+                            <div class="fare-amount" id="routeFare">₹0</div>
+                        </div>
+                        <div class="fare-rate">
+                            Rate: <span id="fareRate">₹15</span> / km<br>
+                            Final fare may vary if the route changes.
+                        </div>
+                    </div>
+
+                    <div id="routeMap"></div>
+
+                    <p class="map-caption">
+                        Route preview only. This is not live vehicle tracking.
+                    </p>
+
+                    <div class="confirm-area">
+                        <button class="cancel-btn" onclick="hideRoutePreview()">Cancel</button>
+                        <button class="confirm-btn" id="confirmBookingBtn" onclick="confirmBooking()">Confirm Booking</button>
+                    </div>
+
+                    <div id="bookingAlert" class="alert"></div>
+
+                </section>
+
+            </section>
+        </div>
+
+
+        <!-- ============ HISTORY PAGE ============ -->
+        <div id="historyPage" class="page">
+
+            <div class="panel history-page-panel">
+
+                <div class="history-top">
+                    <div>
+                        <h1>Bookings History</h1>
+                        <p>Track your booking requests and driver responses.</p>
+                    </div>
+                    <div class="history-actions">
+                        <button class="refresh-btn" onclick="loadBookingHistory()">↻ Refresh</button>
+                        <button class="back-btn" onclick="closeBookingHistory()">← Back</button>
+                    </div>
+                </div>
+
+                <div id="bookingHistoryList" class="history-list">
+                    <div class="skeleton"></div>
+                </div>
+
+                <p class="history-note">
+                    Pending means the driver has not accepted or rejected your request yet.
+                    This page refreshes automatically while it is open.
+                </p>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- Leaflet JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+
+    <script>
+        // =====================================
+        // CONFIG
+        // =====================================
+
+        // Change only if your Django endpoints are different.
+        const HISTORY_API_URL = "/api/bookings/customer/history/";
+        const REVIEW_API_URL = "/api/bookings/customer/review/";
+
+        const DRIVERS_API_URL = "/driver/api/customer/drivers/";
+        const CHAT_API_URL = "/api/agent/chat/";
+        const ROUTE_PREVIEW_API_URL = "/api/agent/route-preview/";
+        const CONFIRM_BOOKING_API_URL = "/api/bookings/confirm/";
+
+        // Used only when name/email are not already stored in sessionStorage after login.
+        const PROFILE_API_URL = "/api/accounts/me/";
+
+        const HERO_INTERVAL_MS = 3500;
+        const HISTORY_REFRESH_MS = 10000;
+
+        // Inline icons used inside JS-built cards (presentation only).
+        const ICONS = {
+            car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l1.5-5h11L19 16"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="17.5" r=".6"/><circle cx="16.5" cy="17.5" r=".6"/></svg>',
+            pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+            flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>'
+        };
+
+        // Typewriter settings for bot replies (presentation only).
+        const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+
+        // =====================================
+        // AUTHENTICATION
+        // =====================================
+
+        const token = sessionStorage.getItem("access_token");
+
+        if (!token) {
+            window.location.href = "/";
+        }
+
+
+        // =====================================
+        // STATE
+        // =====================================
+
+        let routePreviewData = null;
+        let routeMapInstance = null;
+        let bookingInProgress = false;
+        let chatInProgress = false;
+        let heroTimer = null;
+        let historyTimer = null;
+
+        // Keeps star ratings in memory so they survive the 10-second history refresh.
+        // Shape: { [bookingId]: { value: 0-5, submitted: boolean, saving: boolean, error: string } }
+        const ratingState = {};
+
+
+        // =====================================
+        // API HELPER
+        // =====================================
+
+        async function apiRequest(url, method = "GET", body = null) {
+
+            const options = {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                }
+            };
+
+            if (body !== null) {
+                options.body = JSON.stringify(body);
+            }
+
+            const response = await fetch(url, options);
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = {};
+            }
+
+            if (response.status === 401) {
+                sessionStorage.clear();
+                window.location.href = "/";
+                throw new Error("Session expired. Please login again.");
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error ||
+                    data.detail ||
+                    data.message ||
+                    "Something went wrong. Please try again."
+                );
+            }
+
+            return data;
+        }
+
+
+        // =====================================
+        // HELPERS
+        // =====================================
+
+        function escapeHTML(value) {
+
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[character]);
+        }
+
+        function formatDate(value) {
+
+            if (!value) return "-";
+
+            const parts = String(value).split("-");
+
+            if (parts.length !== 3) return value;
+
+            return new Date(
+                Number(parts[0]),
+                Number(parts[1]) - 1,
+                Number(parts[2])
+            ).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            });
+        }
+
+        function formatTime(value) {
+
+            if (!value) return "-";
+
+            const parts = String(value).split(":");
+
+            if (parts.length < 2) return value;
+
+            let hours = Number(parts[0]);
+            const period = hours >= 12 ? "PM" : "AM";
+
+            hours = hours % 12 || 12;
+
+            return `${hours}:${parts[1]} ${period}`;
+        }
+
+        function formatDuration(minutes) {
+
+            const total = Math.round(Number(minutes));
+
+            if (!Number.isFinite(total)) return "-";
+
+            if (total >= 60) {
+                return `${Math.floor(total / 60)} hr ${total % 60} min`;
+            }
+
+            return `${total} min`;
+        }
+
+        function formatCurrency(amount) {
+
+            return Number(amount).toLocaleString("en-IN", {
+                style: "currency",
+                currency: "INR",
+                maximumFractionDigits: 0
+            });
+        }
+
+        function showAlert(elementId, message, type = "error") {
+
+            const element = document.getElementById(elementId);
+
+            element.textContent = message;
+            element.className = `alert ${type}`;
+        }
+
+
+        // =====================================
+        // PROFILE MENU
+        // =====================================
+
+        const profileBtn = document.getElementById("profileBtn");
+        const profileMenu = document.getElementById("profileMenu");
+
+        function setProfileMenu(isOpen) {
+
+            profileMenu.classList.toggle("open", isOpen);
+            profileBtn.setAttribute("aria-expanded", String(isOpen));
+        }
+
+        profileBtn.addEventListener("click", event => {
+
+            event.stopPropagation();
+            setProfileMenu(!profileMenu.classList.contains("open"));
+        });
+
+        // Close when tapping outside or pressing Escape
+        document.addEventListener("click", event => {
+
+            if (!profileMenu.contains(event.target) && event.target !== profileBtn) {
+                setProfileMenu(false);
+            }
+        });
+
+        document.addEventListener("keydown", event => {
+
+            if (event.key === "Escape") setProfileMenu(false);
+        });
+
+        function applyProfile(name, email) {
+
+            document.getElementById("profileName").textContent = name || "Customer";
+            document.getElementById("profileEmail").textContent = email || "Email not available";
+        }
+
+        // Reads name and email saved at login. If missing, fetches them from the API once.
+        async function loadProfile() {
+
+            let name = sessionStorage.getItem("user_name");
+            let email = sessionStorage.getItem("user_email");
+
+            if (!name || !email) {
+
+                try {
+                    const data = await apiRequest(PROFILE_API_URL);
+
+                    name = data.name
+                        || data.full_name
+                        || [data.first_name, data.last_name].filter(Boolean).join(" ")
+                        || data.username;
+
+                    email = data.email;
+
+                    if (name) sessionStorage.setItem("user_name", name);
+                    if (email) sessionStorage.setItem("user_email", email);
+
+                } catch (error) {
+                    // Profile is optional. Keep the default text if the request fails.
+                }
+            }
+
+            applyProfile(name, email);
+        }
+
+
+        // =====================================
+        // PROGRESS STEPPER (3 steps)
+        // 0 = Trip, 1 = Pickup, 2 = Confirm, 3 = Done
+        // =====================================
+
+        const STATUS_TO_STEP = {
+            collecting_details: 0,
+            need_details: 0,
+            alternatives_available: 0,
+            no_drivers_available: 0,
+            booking_cancelled: 0,
+            driver_available: 0,
+            collecting_customer_phone: 1,
+            need_customer_phone: 1,
+            collecting_pickup_location: 1,
+            need_pickup_location: 1,
+            awaiting_booking_confirmation: 2,
+            route_preview_ready: 2
+        };
+
+        function setStepperIndex(index) {
+
+            document.querySelectorAll(".step").forEach(step => {
+
+                const stepIndex = Number(step.dataset.step);
+                const dot = step.querySelector(".step-dot");
+
+                step.classList.toggle("done", stepIndex < index);
+                step.classList.toggle("current", stepIndex === index);
+
+                dot.textContent = stepIndex < index ? "✓" : String(stepIndex + 1);
+            });
+        }
+
+        function updateStepperFromStatus(status) {
+
+            if (!(status in STATUS_TO_STEP)) return;
+
+            setStepperIndex(STATUS_TO_STEP[status]);
+        }
+
+
+        // =====================================
+        // CHAT UI
+        // =====================================
+
+        function scrollChatToBottom() {
+
+            const chatBox = document.getElementById("chatBox");
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Pause length per character so the text feels typed by a person.
+        function typingDelay(character) {
+
+            if (".!?".includes(character)) return 260;
+            if (",;:".includes(character)) return 120;
+            if (character === "\n") return 200;
+
+            return 16 + Math.random() * 20;
+        }
+
+        // Types the text into the element. Tap/click the bubble to show the full reply at once.
+        function typeMessage(element, text) {
+
+            const fullText = String(text ?? "");
+
+            element.textContent = "";
+
+            if (REDUCED_MOTION || !fullText) {
+                element.textContent = fullText;
+                scrollChatToBottom();
+                return Promise.resolve();
+            }
+
+            element.classList.add("typing");
+            element.addEventListener("click", () => {
+                element._skipTyping = true;
+            }, { once: true });
+
+            // Long replies type a few characters per step so they never drag on.
+            const charsPerStep = Math.max(1, Math.ceil(fullText.length / 240));
+
+            let index = 0;
+
+            return new Promise(resolve => {
+
+                const step = () => {
+
+                    if (element._skipTyping) {
+                        index = fullText.length;
+                    } else {
+                        index = Math.min(fullText.length, index + charsPerStep);
+                    }
+
+                    element.textContent = fullText.slice(0, index);
+                    scrollChatToBottom();
+
+                    if (index < fullText.length) {
+                        setTimeout(step, typingDelay(fullText[index - 1]));
+                    } else {
+                        element.classList.remove("typing");
+                        resolve();
+                    }
+                };
+
+                step();
+            });
+        }
+
+        function addMessage(text, sender = "bot") {
+
+            const chatBox = document.getElementById("chatBox");
+
+            const message = document.createElement("div");
+
+            message.className = sender === "user"
+                ? "message user-message"
+                : "message bot-message";
+
+            chatBox.appendChild(message);
+
+            if (sender === "user") {
+                message.textContent = text;
+                scrollChatToBottom();
+            } else {
+                typeMessage(message, text);
+            }
+
+            return message;
+        }
+
+        function showTypingIndicator() {
+
+            const chatBox = document.getElementById("chatBox");
+
+            const indicator = document.createElement("div");
+
+            indicator.id = "chatLoading";
+            indicator.className = "message bot-message";
+            indicator.innerHTML = `
+                <span class="typing-bubble">
+                    <span></span><span></span><span></span>
+                </span>
+            `;
+
+            chatBox.appendChild(indicator);
+            scrollChatToBottom();
+        }
+
+        function hideTypingIndicator() {
+
+            const indicator = document.getElementById("chatLoading");
+
+            if (indicator) indicator.remove();
+        }
+
+
+        // =====================================
+        // SEND CHAT MESSAGE
+        // =====================================
+
+        function setChatBusy(isBusy) {
+
+            const sendButton = document.getElementById("sendBtn");
+
+            sendButton.classList.toggle("is-loading", isBusy);
+            sendButton.disabled = isBusy;
+
+            document.querySelectorAll(".quick-chip, .select-driver-btn").forEach(button => {
+                button.disabled = isBusy;
+            });
+        }
+
+        async function sendMessage() {
+
+            if (chatInProgress) return;
+
+            const input = document.getElementById("chatInput");
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            input.value = "";
+            addMessage(message, "user");
+
+            chatInProgress = true;
+            setChatBusy(true);
+            showTypingIndicator();
+
+            try {
+
+                const data = await apiRequest(CHAT_API_URL, "POST", { message });
+
+                hideTypingIndicator();
+
+                addMessage(data.reply || data.message || "I received your message.");
+
+                updateStepperFromStatus(data.status);
+
+                if (data.status === "driver_available") {
+                    showAlert("chatAlert", "Driver is available. Please complete the remaining steps.", "success");
+                }
+
+                if (data.status === "route_preview_ready") {
+                    await loadRoutePreview();
+                }
+
+                if (data.status === "alternatives_available") {
+                    displayDriverSuggestions(data.suggestions || []);
+                }
+
+                if (data.status === "no_drivers_available") {
+                    displayDriverSuggestions([]);
+                }
+
+            } catch (error) {
+
+                hideTypingIndicator();
+                addMessage(error.message);
+
+            } finally {
+
+                chatInProgress = false;
+                setChatBusy(false);
+                input.focus();
+            }
+        }
+
+        document.getElementById("chatInput").addEventListener("keydown", event => {
+
+            if (event.key === "Enter") {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Quick reply chips send their preset message
+        document.querySelectorAll(".quick-chip[data-msg]").forEach(chip => {
+            chip.addEventListener("click", () => {
+                document.getElementById("chatInput").value = chip.dataset.msg;
+                sendMessage();
+            });
+        });
+
+
+        // =====================================
+        // DRIVER CARDS
+        // =====================================
+
+        function buildDriverCard(driver, showSelectButton) {
+
+            const name = driver.name || driver.driver_name || "Driver";
+            const car = driver.car_model || "Car not specified";
+            const phone = driver.phone || driver.driver_phone || "Not available";
+            const experience = driver.experience ?? 0;
+            const rating = driver.rating ?? 0;
+
+            const card = document.createElement("div");
+
+            card.className = "driver-card";
+
+            card.innerHTML = `
+                <div class="driver-top">
+                    <div class="driver-name">${escapeHTML(name)}</div>
+                    <span class="driver-status">Available</span>
+                </div>
+                <div class="driver-details">
+                    <span class="ico">${ICONS.car}</span>${escapeHTML(car)}<br>
+                    Phone: ${escapeHTML(phone)}<br>
+                    Experience: ${escapeHTML(experience)} years<br>
+                    Rating: ★ ${escapeHTML(rating)}
+                </div>
+            `;
+
+            if (showSelectButton) {
+
+                const selectButton = document.createElement("button");
+
+                selectButton.className = "select-driver-btn";
+                selectButton.textContent = "Select Driver";
+
+                selectButton.addEventListener("click", () => {
+
+                    selectButton.textContent = "Selecting...";
+                    document.getElementById("chatInput").value = `I select ${name}`;
+                    sendMessage();
+                });
+
+                card.appendChild(selectButton);
+            }
+
+            return card;
+        }
+
+        function displayDriverSuggestions(drivers) {
+
+            const list = document.getElementById("driverList");
+
+            list.innerHTML = "";
+
+            if (!drivers.length) {
+                list.innerHTML = `<div class="empty-state">No alternative drivers available for this date and time.</div>`;
+                return;
+            }
+
+            drivers.forEach((driver, index) => {
+
+                const card = buildDriverCard(driver, true);
+                card.style.animationDelay = `${index * 0.06}s`;
+
+                list.appendChild(card);
+            });
+        }
+
+        async function loadAvailableDrivers() {
+
+            const list = document.getElementById("driverList");
+            const badge = document.getElementById("driverCountBadge");
+            const stat = document.getElementById("statAvailable");
+
+            try {
+
+                const data = await apiRequest(DRIVERS_API_URL);
+
+                const drivers = Array.isArray(data)
+                    ? data
+                    : (data.drivers || data.results || []);
+
+                list.innerHTML = "";
+
+                stat.textContent = drivers.length;
+                badge.textContent = `${drivers.length} online`;
+
+                if (!drivers.length) {
+                    list.innerHTML = `<div class="empty-state">No available drivers found.</div>`;
+                    return;
+                }
+
+                drivers.forEach((driver, index) => {
+
+                    const card = buildDriverCard(driver, false);
+                    card.style.animationDelay = `${index * 0.06}s`;
+
+                    list.appendChild(card);
+                });
+
+            } catch (error) {
+
+                badge.textContent = "Offline";
+                stat.textContent = "—";
+
+                list.innerHTML = `
+                    <div class="empty-state">
+                        Unable to load drivers.<br>
+                        ${escapeHTML(error.message)}
+                    </div>
+                `;
+            }
+        }
+
+
+        // =====================================
+        // ROUTE PREVIEW
+        // =====================================
+
+        async function loadRoutePreview() {
+
+            hideRoutePreview();
+
+            addMessage("Preparing your route, distance and estimated fare...");
+
+            try {
+
+                const data = await apiRequest(ROUTE_PREVIEW_API_URL, "POST", {});
+
+                if (!data.success) {
+                    throw new Error(data.error || data.reply || "Unable to prepare route preview.");
+                }
+
+                displayRoutePreview(data);
+
+            } catch (error) {
+
+                addMessage("Unable to load route preview: " + error.message);
+            }
+        }
+
+        function displayRoutePreview(data) {
+
+            routePreviewData = data;
+
+            const details = data.booking_details || {};
+            const driver = data.driver || {};
+            const route = data.route || {};
+            const fare = data.fare || {};
+
+            const setText = (id, value) => {
+                document.getElementById(id).textContent = value;
+            };
+
+            setText("routeSource", details.source || data.source || "-");
+            setText("routeDestination", details.destination || data.destination || "-");
+            setText("routeDriver", driver.name || details.driver_name || "-");
+            setText("routeDate", formatDate(details.booking_date || data.booking_date));
+            setText("routeTime", formatTime(details.booking_time || data.booking_time));
+            setText("routeCar", driver.car_model || "-");
+            setText("routeCarNumber", driver.car_number || "-");
+            setText("routeExperience", driver.experience !== undefined ? `${driver.experience} years` : "-");
+
+            const distance = Number(route.distance_km ?? data.distance_km);
+
+            setText("routeDistance", Number.isFinite(distance) ? `${distance.toFixed(2)} km` : "-");
+            setText("routeDuration", formatDuration(route.duration_minutes ?? data.duration_minutes));
+
+            const amount = fare.estimated_fare ?? data.estimated_fare ?? 0;
+            const rate = fare.rate_per_km ?? data.rate_per_km ?? 15;
+
+            setText("routeFare", formatCurrency(amount));
+            setText("fareRate", `₹${rate}`);
+
+            const confirmButton = document.getElementById("confirmBookingBtn");
+
+            confirmButton.disabled = false;
+            confirmButton.textContent = "Confirm Booking";
+
+            bookingInProgress = false;
+
+            document.getElementById("bookingAlert").className = "alert";
+
+            const panel = document.getElementById("routePreview");
+
+            panel.classList.add("active");
+            panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+            requestAnimationFrame(() => renderRouteMap(route));
+        }
+
+        // OpenStreetMap standard raster tiles. The page must send a valid Referer;
+        // the referrer meta tag in <head> allows the browser to send the site origin.
+        // Keep normal browser caching enabled and do not prefetch tiles.
+        function addBaseTiles(map) {
+
+            const tiles = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+                    minZoom: 1,
+                    maxZoom: 19,
+                    attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap contributors</a>"
+                }
+            );
+
+            tiles.addTo(map);
+
+            tiles.on("tileerror", () => {
+                console.warn(
+                    "OpenStreetMap tile failed. Check the page Referer/Referrer-Policy and the tile usage policy."
+                );
+            });
+
+            return tiles;
+        }
+
+        // Backend route geometry is [longitude, latitude] (or GeoJSON). Leaflet needs [latitude, longitude].
+        function getRouteLatLngs(route) {
+
+            let raw = route.geometry;
+
+            if (raw && raw.type === "LineString") raw = raw.coordinates;
+            if (!Array.isArray(raw)) return [];
+
+            return raw
+                .map(point => [Number(point[1]), Number(point[0])])
+                .filter(point => Number.isFinite(point[0]) && Number.isFinite(point[1]));
+        }
+
+        // Single points may come as [lat, lng] or [lng, lat]. A value over 90 can only be a longitude.
+        function toLatLng(pair) {
+
+            const a = Number(pair?.[0]);
+            const b = Number(pair?.[1]);
+
+            if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+
+            if (Math.abs(a) > 90) return [b, a];
+
+            return [a, b];
+        }
+
+        function renderRouteMap(route) {
+
+            const mapElement = document.getElementById("routeMap");
+
+            if (!window.L) {
+                mapElement.innerHTML = `<div class="map-fallback">Map library could not be loaded.</div>`;
+                return;
+            }
+
+            if (routeMapInstance) {
+                routeMapInstance.remove();
+                routeMapInstance = null;
+            }
+
+            mapElement.innerHTML = "";
+
+            const map = L.map(mapElement, { scrollWheelZoom: false });
+            routeMapInstance = map;
+
+            addBaseTiles(map);
+
+            const points = getRouteLatLngs(route);
+            const start = toLatLng(route.source_coordinates);
+            const end = toLatLng(route.destination_coordinates);
+
+            // Use the real road geometry if it exists, otherwise a straight line between the two points.
+            const line = points.length > 1
+                ? points
+                : [start, end].filter(Boolean);
+
+            if (line.length < 2) {
+                map.setView([11.0, 78.0], 6);
+                return;
+            }
+
+            const routeLine = L.polyline(line, {
+                color: "#e5ad00",
+                weight: 6,
+                opacity: 0.9
+            }).addTo(map);
+
+            const dot = (point, label) => L.circleMarker(point, {
+                radius: 8,
+                color: "#101012",
+                weight: 3,
+                fillColor: "#ffc400",
+                fillOpacity: 1
+            }).addTo(map).bindPopup(label);
+
+            dot(line[0], "Pickup Location");
+            dot(line[line.length - 1], "Destination");
+
+            // The panel animates in, so measure the map only after it is visible.
+            requestAnimationFrame(() => {
+
+                if (routeMapInstance !== map) return;
+
+                map.invalidateSize();
+                map.fitBounds(routeLine.getBounds(), { padding: [35, 35] });
+            });
+
+            setTimeout(() => {
+                if (routeMapInstance === map) map.invalidateSize();
+            }, 400);
+        }
+
+        function hideRoutePreview() {
+
+            document.getElementById("routePreview").classList.remove("active");
+
+            if (routeMapInstance) {
+                routeMapInstance.remove();
+                routeMapInstance = null;
+            }
+
+            routePreviewData = null;
+            bookingInProgress = false;
+        }
+
+
+        // =====================================
+        // CONFIRM BOOKING
+        // =====================================
+
+        async function confirmBooking() {
+
+            if (!routePreviewData || bookingInProgress) return;
+
+            const details = routePreviewData.booking_details || {};
+            const route = routePreviewData.route || {};
+            const fare = routePreviewData.fare || {};
+
+            const driverId = details.driver_id ?? routePreviewData.driver?.id;
+            const distance = route.distance_km ?? routePreviewData.distance_km;
+            const amount = fare.estimated_fare ?? routePreviewData.estimated_fare;
+
+            if (
+                !driverId ||
+                !details.source ||
+                !details.destination ||
+                !details.booking_date ||
+                !details.booking_time ||
+                distance === undefined ||
+                amount === undefined
+            ) {
+                showAlert("bookingAlert", "Some booking details are missing. Please create your booking request again.");
+                return;
+            }
+
+            if (!window.confirm("Are you sure you want to confirm this booking?")) return;
+
+            bookingInProgress = true;
+
+            const confirmButton = document.getElementById("confirmBookingBtn");
+
+            confirmButton.disabled = true;
+            confirmButton.textContent = "Booking...";
+
+            try {
+
+                const data = await apiRequest(CONFIRM_BOOKING_API_URL, "POST", {
+                    confirmed: true,
+                    driver_id: driverId,
+                    source: details.source,
+                    destination: details.destination,
+                    booking_date: details.booking_date,
+                    booking_time: details.booking_time,
+                    distance_km: distance,
+                    fare: amount
+                });
+
+                showAlert(
+                    "bookingAlert",
+                    data.message || `Booking created successfully! Booking ID: ${data.booking_id ?? data.id ?? "Created"}`,
+                    "success"
+                );
+
+                confirmButton.textContent = "Booking Confirmed ✓";
+
+                // All 3 steps complete.
+                setStepperIndex(3);
+
+                addMessage(data.message || "Your booking request has been created. Your selected driver can now respond.");
+
+                // Clear the saved conversation so the next message starts a fresh booking.
+                // Silent: the reset reply is not shown in the chat.
+                await apiRequest(CHAT_API_URL, "POST", { message: "new booking" }).catch(() => {});
+
+            } catch (error) {
+
+                showAlert("bookingAlert", error.message);
+
+                confirmButton.disabled = false;
+                confirmButton.textContent = "Confirm Booking";
+
+                bookingInProgress = false;
+            }
+        }
+
+
+        // =====================================
+        // HERO CAROUSEL
+        // =====================================
+
+        function startHeroCarousel() {
+
+            const statsSlide = document.getElementById("heroStatsSlide");
+            const historySlide = document.getElementById("heroHistorySlide");
+            const carousel = document.getElementById("heroCarousel");
+
+            if (heroTimer) clearInterval(heroTimer);
+
+            heroTimer = setInterval(() => {
+
+                if (carousel.matches(":hover")) return;
+
+                const statsVisible = statsSlide.classList.contains("active");
+
+                statsSlide.classList.toggle("active", !statsVisible);
+                historySlide.classList.toggle("active", statsVisible);
+
+            }, HERO_INTERVAL_MS);
+        }
+
+
+        // =====================================
+        // BOOKING HISTORY
+        // =====================================
+
+        function getBookings(data) {
+
+            if (Array.isArray(data)) return data;
+
+            return data.bookings || data.results || data.data || [];
+        }
+
+        function statusClass(status) {
+
+            return ["pending", "accepted", "rejected"].includes(status)
+                ? status
+                : "";
+        }
+
+
+        // =====================================
+        // STAR RATING
+        // =====================================
+
+        function getRatingState(bookingId) {
+
+            const key = String(bookingId);
+
+            if (!ratingState[key]) {
+                ratingState[key] = { value: 0, submitted: false, saving: false, error: "" };
+            }
+
+            return ratingState[key];
+        }
+
+        // Restore review information returned by booking history after refresh.
+        function syncRatingStateFromBooking(booking) {
+
+            const key = String(booking.booking_id ?? booking.id);
+            const state = getRatingState(key);
+
+            if (booking.reviewed) {
+                state.value = Number(booking.review_rating) || state.value;
+                state.submitted = true;
+                state.error = "";
+            }
+        }
+
+        function buildRatingRow(bookingId) {
+
+            const key = String(bookingId);
+            const state = getRatingState(key);
+
+            const row = document.createElement("div");
+
+            row.className = "rating-row";
+
+            const label = document.createElement("span");
+
+            label.className = "rating-label";
+            label.textContent = "Rate your trip";
+
+            row.appendChild(label);
+
+            const stars = document.createElement("div");
+
+            stars.className = "stars";
+
+            const starButtons = [];
+
+            for (let i = 1; i <= 5; i++) {
+
+                const star = document.createElement("button");
+
+                star.type = "button";
+                star.className = "star";
+                star.textContent = "★";
+                star.setAttribute("aria-label", `${i} star${i > 1 ? "s" : ""}`);
+
+                if (state.submitted) {
+                    star.disabled = true;
+                }
+
+                if (i <= state.value) {
+                    star.classList.add("filled");
+                }
+
+                star.addEventListener("mouseenter", () => {
+
+                    if (state.submitted || state.saving) return;
+
+                    starButtons.forEach((button, index) => {
+                        button.classList.toggle("hover", index < i);
+                    });
+                });
+
+                star.addEventListener("mouseleave", () => {
+
+                    starButtons.forEach(button => button.classList.remove("hover"));
+                });
+
+                star.addEventListener("click", () => {
+
+                    if (state.submitted || state.saving) return;
+
+                    state.value = i;
+                    state.error = "";
+
+                    refreshRatingRow(key);
+                });
+
+                starButtons.push(star);
+                stars.appendChild(star);
+            }
+
+            row.appendChild(stars);
+
+            if (state.submitted) {
+
+                const thanks = document.createElement("span");
+
+                thanks.className = "rating-thanks";
+                thanks.textContent = "Thanks for your review!";
+
+                row.appendChild(thanks);
+
+            } else if (state.value > 0) {
+
+                const submit = document.createElement("button");
+
+                submit.type = "button";
+                submit.className = "rating-submit";
+                submit.textContent = state.saving ? "Saving..." : "Submit review";
+                submit.disabled = state.saving;
+
+                submit.addEventListener("click", () => submitRating(key));
+
+                row.appendChild(submit);
+            }
+
+            if (state.error) {
+
+                const error = document.createElement("div");
+
+                error.className = "rating-error";
+                error.textContent = state.error;
+
+                row.appendChild(error);
+            }
+
+            return row;
+        }
+
+        function refreshRatingRow(bookingId) {
+
+            const key = String(bookingId);
+            const card = document.querySelector(`[data-booking-id="${CSS.escape(key)}"]`);
+
+            if (!card) return;
+
+            const oldRow = card.querySelector(".rating-row");
+
+            if (oldRow) {
+                oldRow.replaceWith(buildRatingRow(key));
+            }
+        }
+
+        async function submitRating(bookingId) {
+
+            const key = String(bookingId);
+            const state = getRatingState(key);
+
+            if (!state.value || state.saving || state.submitted) return;
+
+            state.saving = true;
+            state.error = "";
+            refreshRatingRow(key);
+
+            try {
+
+                const response = await apiRequest(REVIEW_API_URL, "POST", {
+                    booking_id: Number(bookingId) || bookingId,
+                    rating: state.value
+                });
+
+                state.submitted = true;
+                state.value = Number(response?.review?.rating) || state.value;
+
+                // Refresh driver cards so the new average rating is visible.
+                if (typeof loadAvailableDrivers === "function") {
+                    loadAvailableDrivers();
+                }
+
+            } catch (error) {
+
+                state.error = error.message || "Could not save your review. Please try again.";
+
+            } finally {
+
+                state.saving = false;
+                refreshRatingRow(key);
+            }
+        }
+
+
+        // =====================================
+        // BOOKING CARD
+        // =====================================
+
+        function renderBookingCard(booking, index) {
+
+            const id = booking.booking_id ?? booking.id ?? index + 1;
+            const status = String(booking.status || "pending").toLowerCase();
+            const driver = booking.driver_name || booking.driver?.name || "Driver";
+            const driverPhone = booking.driver_phone || booking.driver?.phone || "Not available";
+            const source = booking.source || booking.pickup_location || booking.from_location || "-";
+            const destination = booking.destination || booking.drop_location || booking.to_location || "-";
+            const date = booking.booking_date || booking.date;
+            const time = booking.booking_time || booking.time;
+            const distance = booking.distance_km !== undefined ? `${booking.distance_km} km` : "-";
+            const fare = booking.fare !== undefined ? formatCurrency(booking.fare) : "-";
+
+            const card = document.createElement("article");
+
+            card.className = "booking-card";
+            card.dataset.bookingId = String(id);
+            card.style.animationDelay = `${index * 0.05}s`;
+
+            card.innerHTML = `
+                <div class="booking-card-head">
+                    <div class="booking-id">Booking #${escapeHTML(id)}</div>
+                    <span class="status-badge ${statusClass(status)}">${escapeHTML(status)}</span>
+                </div>
+
+                <div class="booking-route">
+                    <div class="place">
+                        <small><span class="ico">${ICONS.pin}</span>Pickup</small>
+                        <strong>${escapeHTML(source)}</strong>
+                    </div>
+                    <div class="place">
+                        <small><span class="ico">${ICONS.flag}</span>Destination</small>
+                        <strong>${escapeHTML(destination)}</strong>
+                    </div>
+                </div>
+
+                <div class="booking-meta">
+                    <div>Driver<strong>${escapeHTML(driver)}<br>Phone: ${escapeHTML(driverPhone)}</strong></div>
+                    <div>Date & Time<strong>${escapeHTML(formatDate(date))} · ${escapeHTML(formatTime(time))}</strong></div>
+                    <div>Distance / Fare<strong>${escapeHTML(distance)} · ${escapeHTML(fare)}</strong></div>
+                </div>
+            `;
+
+            // Restore saved review state from the API before rendering.
+            syncRatingStateFromBooking(booking);
+
+            // Reviews are available only after driver acceptance.
+            if (["accepted", "completed"].includes(status)) {
+                card.appendChild(buildRatingRow(id));
+            }
+
+            return card;
+        }
+
+        async function loadBookingHistory() {
+
+            const list = document.getElementById("bookingHistoryList");
+
+            if (!list.children.length) {
+                list.innerHTML = `<div class="skeleton"></div>`;
+            }
+
+            try {
+
+                const data = await apiRequest(HISTORY_API_URL);
+                const bookings = getBookings(data);
+
+                list.innerHTML = "";
+
+                if (!bookings.length) {
+                    list.innerHTML = `
+                        <div class="empty-state">
+                            You have no bookings yet.<br>
+                            Your confirmed booking requests will appear here.
+                        </div>
+                    `;
+                    return;
+                }
+
+                bookings.forEach((booking, index) => {
+                    list.appendChild(renderBookingCard(booking, index));
+                });
+
+            } catch (error) {
+
+                list.innerHTML = `
+                    <div class="empty-state">
+                        Unable to load booking history.<br>
+                        ${escapeHTML(error.message)}<br><br>
+                        Check that HISTORY_API_URL matches your Django endpoint.
+                    </div>
+                `;
+            }
+        }
+
+        function openBookingHistory() {
+
+            document.getElementById("dashboardPage").classList.remove("active");
+            document.getElementById("historyPage").classList.add("active");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            loadBookingHistory();
+
+            if (historyTimer) clearInterval(historyTimer);
+
+            historyTimer = setInterval(loadBookingHistory, HISTORY_REFRESH_MS);
+        }
+
+        function closeBookingHistory() {
+
+            document.getElementById("historyPage").classList.remove("active");
+            document.getElementById("dashboardPage").classList.add("active");
+
+            if (historyTimer) {
+                clearInterval(historyTimer);
+                historyTimer = null;
+            }
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+
+        // =====================================
+        // LOGOUT
+        // =====================================
+
+        function logout() {
+
+            sessionStorage.removeItem("access_token");
+            sessionStorage.removeItem("refresh_token");
+            sessionStorage.removeItem("user_name");
+            sessionStorage.removeItem("user_email");
+
+            window.location.href = "/";
+        }
+
+
+        // =====================================
+        // INITIALISE
+        // =====================================
+
+        document.addEventListener("DOMContentLoaded", () => {
+
+            if (!token) return;
+
+            // The assistant greets the customer with a typed reply.
+            const greeting = document.querySelector("#chatBox .bot-message");
+
+            if (greeting) {
+                typeMessage(greeting, greeting.textContent);
+            }
+
+            loadProfile();
+            loadAvailableDrivers();
+            startHeroCarousel();
+        });
+
+    </script>
+
+</body>
+</html>

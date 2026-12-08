@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accepted Bookings | Express Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Figtree:wght@400..900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0d0d10;--ink-3:#26262e;--muted:#7b7b86;--text-2:#3a3a44;--line:#efe9cf;--line-2:#e4dcb4;--surface:#fcfbf4;
+--yellow:#ffc400;--yellow-deep:#d99c00;--yellow-soft:#fff8da;--yellow-ring:rgba(255,196,0,.32);
+--red:#ff3b46;--red-ink:#c81e29;--green:#14a04c;--green-soft:#e8f8ee;
+--font-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;--font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.45,.5,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{position:relative;min-height:100vh;font-family:var(--font);color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,a{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes needleIn{0%{transform:rotate(-125deg)}45%{transform:rotate(34deg)}70%{transform:rotate(6deg)}100%{transform:rotate(12deg)}}
+@keyframes needleIdle{0%,100%{transform:rotate(12deg)}50%{transform:rotate(19deg)}}
+.reveal{animation:riseIn .7s var(--ease) both;animation-delay:var(--d,0s)}
+
+/* background car parts */
+.car-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.car-bg>svg{position:absolute;display:block}
+.car-bg>svg:not(.cb-defs){opacity:.42;filter:drop-shadow(0 26px 24px rgba(0,0,0,.18))}
+.cb-speed{width:min(1000px,125vw);top:-70px;right:-330px}
+.cb-tyre{width:420px;bottom:-140px;left:-120px;animation:spin 140s linear infinite}
+.cb-car{width:430px;bottom:22px;right:3%}
+.needle{transform-origin:300px 300px;transform:rotate(12deg);animation:needleIn 2.4s var(--ease) both,needleIdle 7s ease-in-out 2.4s infinite}
+
+/* nav */
+.nav{position:sticky;top:14px;z-index:30;max-width:1200px;margin:14px auto 0;padding:0 clamp(14px,3vw,40px)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px;padding:0 14px 0 12px;border-radius:999px;background:rgba(255,255,255,.88);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(13,13,16,.07);box-shadow:0 18px 40px -26px rgba(13,13,16,.35)}
+.brand{display:inline-flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;transition:transform .6s var(--spring)}
+.brand:hover .logo{transform:rotate(-10deg) scale(1.08)}
+.brand-text{font-family:var(--font-display);font-size:19px;font-weight:800;letter-spacing:-.02em}
+.brand-text em{font-style:normal;color:var(--red)}
+.back{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;background:var(--yellow);font-weight:800;font-size:14px;text-decoration:none;transition:background .25s,color .25s,transform .25s var(--spring)}
+.back:hover{background:var(--ink);color:var(--yellow);transform:translateX(-3px)}
+
+/* layout */
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:clamp(24px,4vw,44px) clamp(14px,4vw,40px) 90px;display:grid;gap:clamp(18px,2.4vw,26px)}
+.greet{font-family:var(--font-display);font-size:clamp(34px,5vw,60px);font-weight:300;letter-spacing:-.04em;line-height:1.02}
+.greet b{color:#e5202e;font-style:italic;font-weight:800}
+.sub{margin-top:10px;font-size:16px;color:var(--text-2);max-width:520px;line-height:1.55}
+
+/* stat tiles */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile{padding:20px 22px;border-radius:24px;background:linear-gradient(150deg,#232329,#0d0d10);box-shadow:0 24px 34px -24px rgba(13,13,16,.75)}
+.tile b{display:block;font-family:var(--font-display);font-size:clamp(28px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;color:var(--yellow);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile small{display:block;margin-top:6px;font-size:12px;font-weight:700;color:rgba(255,255,255,.55)}
+
+/* block */
+.block{padding:clamp(20px,2.6vw,30px);border-radius:32px;background:#fff;border:1px solid var(--line-2);box-shadow:0 40px 60px -50px rgba(13,13,16,.4);min-width:0}
+.block-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.block-head h2{font-family:var(--font-display);font-size:clamp(22px,2.4vw,27px);font-weight:800;letter-spacing:-.03em}
+.head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{min-width:40px;padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--yellow);font-family:var(--font-display);font-size:14px;font-weight:800;text-align:center}
+.search{width:min(280px,100%);height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);font-family:var(--font);font-size:14px;font-weight:600;outline:none;transition:border-color .25s,box-shadow .25s,background .25s}
+.search:focus{border-color:var(--yellow);background:#fff;box-shadow:0 0 0 4px var(--yellow-ring)}
+.stack{display:grid;gap:16px}
+.empty{padding:38px 18px;text-align:center;border-radius:24px;border:1.5px dashed var(--line-2);background:var(--surface);color:var(--muted)}
+.empty h3{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--ink);margin-bottom:6px}
+.empty p{font-size:14px;line-height:1.55}
+.empty.error h3{color:var(--red-ink)}
+.sk{height:170px;border-radius:26px;background:linear-gradient(90deg,#f3f0e2 25%,#faf8f0 50%,#f3f0e2 75%);background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite}
+
+/* tickets */
+.ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 260px;background:#fff;border-radius:26px;border:1px solid var(--line-2);box-shadow:0 24px 40px -34px rgba(13,13,16,.4);transition:transform .4s var(--spring),box-shadow .4s,border-color .3s;animation:msgIn .5s var(--ease) both}
+.ticket:hover{transform:translateY(-4px);border-color:var(--yellow-deep);box-shadow:0 30px 50px -30px rgba(217,156,0,.45)}
+.t-main{min-width:0;padding:24px 26px}
+.t-stub{position:relative;display:flex;flex-direction:column;gap:14px;padding:24px 22px;border-left:2px dashed var(--line-2);background:linear-gradient(180deg,var(--surface),#fff);border-radius:0 26px 26px 0}
+.t-stub::before,.t-stub::after{content:"";position:absolute;left:-12px;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid var(--line-2)}
+.t-stub::before{top:-12px}.t-stub::after{bottom:-12px}
+.t-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px}
+.t-id{font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em}
+.tag{padding:6px 12px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.tl{position:relative;display:grid;gap:18px;padding-left:30px}
+.tl::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:repeating-linear-gradient(180deg,var(--ink) 0 5px,transparent 5px 9px)}
+.tl-stop{position:relative;min-width:0}
+.tl-stop::before{content:"";position:absolute;left:-30px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 5px var(--yellow-soft)}
+.tl-stop.drop::before{background:#fff;border:4px solid var(--ink);box-shadow:none}
+.tl-stop small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.tl-stop strong{display:block;font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.t-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{display:inline-flex;align-items:center;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text-2);overflow-wrap:anywhere;text-decoration:none}
+a.chip:hover{border-color:var(--yellow-deep);background:var(--yellow-soft)}
+.s-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.s-item{min-width:0}
+.s-item small{display:block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.s-item strong{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.fare{padding:16px 18px;border-radius:20px;background:linear-gradient(150deg,var(--ink-3),var(--ink));color:#fff}
+.fare small{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.fare strong{display:block;margin-top:4px;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--yellow);font-variant-numeric:tabular-nums}
+.t-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.t-actions a{display:grid;place-items:center;height:46px;border-radius:14px;font-size:14px;font-weight:800;text-decoration:none;transition:transform .2s var(--spring),background .25s,color .25s}
+.t-actions a:active{transform:scale(.96)}
+.a-call{background:var(--yellow);box-shadow:0 12px 22px -14px rgba(217,156,0,.9)}
+.a-call:hover{background:var(--ink);color:var(--yellow)}
+.a-map{background:#fff;border:1.5px solid var(--line-2)}
+.a-map:hover{background:var(--yellow-soft);border-color:var(--yellow-deep)}
+.t-actions a:only-child{grid-column:1/-1}
+
+@media(max-width:960px){
+.ticket{grid-template-columns:minmax(0,1fr)}
+.t-stub{border-left:none;border-top:2px dashed var(--line-2);border-radius:0 0 26px 26px}
+.t-stub::before{top:-12px;left:-12px}
+.t-stub::after{top:-12px;left:auto;right:-12px;bottom:auto}}
+@media(max-width:600px){
+.nav{top:8px;margin-top:8px}.nav-in{height:60px;padding:0 10px 0 8px}
+.logo{width:36px;height:36px}.brand-text{font-size:16px}.back{height:40px;padding:0 14px;font-size:13px}
+.wrap{gap:16px}.stats{gap:8px}.tile{padding:16px 14px;border-radius:20px}.tile small{font-size:11px}
+.block{padding:20px 18px;border-radius:26px}.t-main{padding:20px 18px}
+.cb-speed{width:640px;top:-30px;right:-300px}.cb-tyre{width:240px;bottom:-80px;left:-80px}.cb-car{width:250px;bottom:14px;right:-30px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+
+<body>
+
+<div class="car-bg" aria-hidden="true">
+    <svg class="cb-defs" width="0" height="0" style="position:absolute">
+        <defs>
+            <linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f6f6"/><stop offset=".3" stop-color="#a9adb3"/><stop offset=".5" stop-color="#eceff2"/><stop offset=".75" stop-color="#7d838b"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
+            <linearGradient id="gChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".35" stop-color="#8d939b"/><stop offset=".6" stop-color="#dfe3e8"/><stop offset="1" stop-color="#5d636b"/></linearGradient>
+            <radialGradient id="gTyre" cx=".5" cy=".5" r=".5"><stop offset=".82" stop-color="#1d1d20"/><stop offset=".93" stop-color="#3a3a40"/><stop offset="1" stop-color="#0b0b0d"/></radialGradient>
+            <radialGradient id="gDish" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3d3f45"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient>
+            <radialGradient id="gFace" cx=".5" cy=".4" r=".65"><stop offset="0" stop-color="#363c47"/><stop offset="1" stop-color="#08090b"/></radialGradient>
+            <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".45" stop-color="#ffc400"/><stop offset="1" stop-color="#b87d00"/></linearGradient>
+            <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5d3e8"/><stop offset="1" stop-color="#2c4254"/></linearGradient>
+            <radialGradient id="gHead" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff4a8"/><stop offset="1" stop-color="#ffc400" stop-opacity="0"/></radialGradient>
+            <symbol id="wheel" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="97" fill="url(#gTyre)"/>
+                <circle cx="100" cy="100" r="93" fill="none" stroke="#000" stroke-width="7" stroke-dasharray="5 5" opacity=".55"/>
+                <circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
+                <circle cx="100" cy="100" r="64" fill="url(#gChrome)"/>
+                <circle cx="100" cy="100" r="57" fill="url(#gDish)"/>
+                <g fill="url(#gMetal)" stroke="#40444a" stroke-width=".8">
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(72 100 100)"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(144 100 100)"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(216 100 100)"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(288 100 100)"/>
+                </g>
+                <circle cx="100" cy="100" r="16" fill="url(#gChrome)" stroke="#4a4e55"/>
+                <circle cx="100" cy="100" r="6" fill="#ffc400"/>
+                <ellipse cx="70" cy="58" rx="42" ry="15" fill="#fff" opacity=".14" transform="rotate(-38 70 58)"/>
+            </symbol>
+        </defs>
+    </svg>
+
+    <svg class="cb-speed" viewBox="0 0 600 600">
+        <circle cx="300" cy="300" r="292" fill="url(#gChrome)"/>
+        <circle cx="300" cy="300" r="272" fill="#08080a"/>
+        <circle cx="300" cy="300" r="264" fill="url(#gFace)"/>
+        <circle cx="300" cy="300" r="252" fill="none" stroke="#ffc400" stroke-width="4"/>
+        <path d="M126.8 473.2 A245 245 0 1 1 473.2 473.2" fill="none" stroke="#ff3b30" stroke-width="10" stroke-dasharray="0 950 204"/>
+        <path d="M140.9 459.1 A225 225 0 1 1 459.1 459.1" fill="none" stroke="#e9e9ec" stroke-width="14" stroke-dasharray="2.5 36.77"/>
+        <path d="M140.9 459.1 A225 225 0 1 1 459.1 459.1" fill="none" stroke="#ffc400" stroke-width="30" stroke-dasharray="6 111.8"/>
+        <g fill="#f1f1f4" font-family="Bricolage Grotesque,Figtree,Arial,sans-serif" font-size="42" font-weight="800" text-anchor="middle" dominant-baseline="middle">
+            <text x="179.8" y="420.2">0</text><text x="135.8" y="344">30</text><text x="135.8" y="256">60</text>
+            <text x="179.8" y="179.8">90</text><text x="256" y="135.8">120</text><text x="344" y="135.8">150</text>
+            <text x="420.2" y="179.8">180</text><text x="464.2" y="256">210</text><text x="464.2" y="344">240</text><text x="420.2" y="420.2">270</text>
+        </g>
+        <text x="300" y="400" fill="#9b9ba3" font-family="Arial,sans-serif" font-size="22" text-anchor="middle">km/h</text>
+        <g class="needle">
+            <polygon points="291 300 300 66 309 300" fill="#ff3b30"/>
+            <polygon points="293 300 300 345 307 300" fill="#ff3b30"/>
+        </g>
+        <circle cx="300" cy="300" r="30" fill="url(#gChrome)"/>
+        <circle cx="300" cy="300" r="13" fill="#ffc400"/>
+        <path d="M60 230 A250 250 0 0 1 540 230 Q300 150 60 230Z" fill="#fff" opacity=".08"/>
+    </svg>
+
+    <svg class="cb-tyre" viewBox="0 0 200 200"><use href="#wheel" width="200" height="200"/></svg>
+
+    <svg class="cb-car" viewBox="0 0 400 170">
+        <ellipse cx="200" cy="158" rx="185" ry="9" fill="#000" opacity=".35"/>
+        <path d="M16 118 Q16 98 44 94 L108 88 Q130 56 176 48 L252 48 Q292 52 314 88 L362 94 Q388 98 388 118 V128 H16 Z" fill="url(#gBody)"/>
+        <path d="M130 80 Q150 58 180 52 L250 52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M124 88 Q142 62 180 56 L206 56 L206 88 Z" fill="url(#gGlass)"/>
+        <path d="M216 56 L250 56 Q278 60 298 88 L216 88 Z" fill="url(#gGlass)"/>
+        <path d="M18 113 Q200 106 386 113" fill="none" stroke="#0d0d10" stroke-width="3" opacity=".7"/>
+        <path d="M211 56 V122" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/>
+        <rect x="190" y="96" width="14" height="3.5" rx="1.7" fill="#7c5a00"/>
+        <ellipse cx="380" cy="104" rx="14" ry="9" fill="url(#gHead)"/>
+        <rect x="16" y="100" width="6" height="11" rx="2" fill="#ff3b30"/>
+        <circle cx="84" cy="128" r="40" fill="#09090b"/><circle cx="318" cy="128" r="40" fill="#09090b"/>
+        <use href="#wheel" x="48" y="92" width="72" height="72"/>
+        <use href="#wheel" x="282" y="92" width="72" height="72"/>
+    </svg>
+</div>
+
+<header class="nav">
+    <div class="nav-in">
+        <div class="brand">
+            <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+                <defs><linearGradient id="lgTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#ffc400"/><stop offset="1" stop-color="#d88f00"/></linearGradient></defs>
+                <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#lgTile)"/>
+                <circle cx="32" cy="33" r="20" fill="#0d0d10"/>
+                <circle cx="32" cy="33" r="16" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+                <path d="M40.5 21.5 A15 15 0 0 1 43 43" fill="none" stroke="#ff3b46" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M31.2 35 L32 18.5 L32.8 35 L32 38 Z" fill="#ff3b46"/>
+                <circle cx="32" cy="33" r="3.6" fill="#ffc400"/>
+            </svg>
+            <span class="brand-text">Express <em>Booking</em></span>
+        </div>
+        <a class="back" href="/driver/dashboard/">← Dashboard</a>
+    </div>
+</header>
+
+<main class="wrap">
+
+    <div class="reveal" style="--d:.02s">
+        <h1 class="greet">Accepted <b>bookings</b></h1>
+        <p class="sub">All the trips you have accepted, with customer details and pickup location in one place.</p>
+    </div>
+
+    <section class="stats reveal" style="--d:.1s">
+        <div class="tile"><b id="sCount">0</b><small>Accepted trips</small></div>
+        <div class="tile"><b id="sFare">₹0</b><small>Total fare</small></div>
+        <div class="tile"><b id="sKm">0 km</b><small>Total distance</small></div>
+    </section>
+
+    <section class="block reveal" style="--d:.18s">
+        <div class="block-head">
+            <h2>Your trips</h2>
+            <div class="head-right">
+                <input class="search" id="search" type="search" placeholder="Search name, place or #id" aria-label="Search bookings">
+                <span class="pill" id="acceptedCount">…</span>
+            </div>
+        </div>
+        <div class="stack" id="acceptedBookings"><div class="sk"></div><div class="sk"></div></div>
+    </section>
+
+</main>
+
+<script>
+const accessToken = sessionStorage.getItem("access_token");
+if (!accessToken) { window.location.href = "/"; }
+
+const $ = id => document.getElementById(id);
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+async function apiRequest(url) {
+    const response = await fetch(url, { headers: { "Authorization": "Bearer " + accessToken } });
+    let data = {};
+    try { data = await response.json(); } catch (e) { data = {}; }
+    if (response.status === 401) {
+        sessionStorage.clear();
+        window.location.href = "/";
+        throw new Error("Session expired. Please login again.");
+    }
+    if (!response.ok) throw new Error(data.error || data.detail || data.message || "Unable to load bookings.");
+    return data;
+}
+
+function el(tag, cls, txt) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt !== undefined && txt !== null) n.textContent = txt;
+    return n;
+}
+
+function dateFmt(v) {
+    if (!v) return "Not available";
+    const d = new Date(v + "T00:00:00");
+    return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function timeFmt(v) {
+    if (!v) return "Not available";
+    const p = String(v).split(":");
+    if (p.length < 2) return v;
+    let h = Number(p[0]);
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${p[1]} ${ap}`;
+}
+
+const fareFmt = v => v != null ? "₹" + Number(v).toLocaleString("en-IN") : "Not available";
+const kmFmt = v => v != null ? v + " km" : "Not available";
+const has = v => v !== undefined && v !== null && v !== "";
+
+function countTo(node, value, format) {
+    const end = Number(value) || 0;
+    const start = Number(node.dataset.v) || 0;
+    node.dataset.v = end;
+    if (REDUCED_MOTION || start === end) { node.textContent = format(end); return; }
+    const began = performance.now();
+    const step = now => {
+        const t = Math.min(1, (now - began) / 800);
+        node.textContent = format(Math.round(start + (end - start) * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+}
+
+function updateStats(list) {
+    const fare = list.reduce((sum, b) => sum + (Number(b.fare) || 0), 0);
+    const km = list.reduce((sum, b) => sum + (Number(b.distance_km) || 0), 0);
+    countTo($("sCount"), list.length, n => String(n));
+    countTo($("sFare"), fare, n => "₹" + n.toLocaleString("en-IN"));
+    countTo($("sKm"), Math.round(km), n => n.toLocaleString("en-IN") + " km");
+}
+
+function showMessage(title, text, isError) {
+    const wrap = $("acceptedBookings");
+    wrap.innerHTML = "";
+    const box = el("div", "empty" + (isError ? " error" : ""));
+    box.append(el("h3", "", title), el("p", "", text));
+    wrap.append(box);
+}
+
+function renderTicket(b, index) {
+    const ticket = el("article", "ticket");
+    ticket.style.animationDelay = `${Math.min(index, 8) * 0.06}s`;
+
+    // main side
+    const main = el("div", "t-main");
+    const head = el("div", "t-head");
+    head.append(el("span", "t-id", "Booking #" + b.id), el("span", "tag", "ACCEPTED"));
+
+    const tl = el("div", "tl");
+    const from = el("div", "tl-stop");
+    from.append(el("small", "", "Pickup"), el("strong", "", b.source || "Not available"));
+    const to = el("div", "tl-stop drop");
+    to.append(el("small", "", "Drop"), el("strong", "", b.destination || "Not available"));
+    tl.append(from, to);
+
+    const meta = el("div", "t-meta");
+    meta.append(
+        el("span", "chip", b.customer_name || "Not available"),
+        el("span", "chip", b.customer_phone || "Not available"),
+        el("span", "chip", b.customer_email || "Not available")
+    );
+    main.append(head, tl, meta);
+
+    // stub side
+    const stub = el("aside", "t-stub");
+    const grid = el("div", "s-grid");
+    const add = (label, value) => {
+        const item = el("div", "s-item");
+        item.append(el("small", "", label), el("strong", "", value));
+        grid.append(item);
+    };
+    add("Date", dateFmt(b.booking_date));
+    add("Time", timeFmt(b.booking_time));
+    add("Distance", kmFmt(b.distance_km));
+
+    const fare = el("div", "fare");
+    fare.append(el("small", "", "Fare"), el("strong", "", fareFmt(b.fare)));
+    stub.append(grid, fare);
+
+    const actions = el("div", "t-actions");
+    if (has(b.customer_phone)) {
+        const call = el("a", "a-call", "Call");
+        call.href = "tel:" + String(b.customer_phone).replace(/[^\d+]/g, "");
+        actions.append(call);
+    }
+    if (b.pickup_location_url) {
+        const map = el("a", "a-map", "Pickup map");
+        map.href = b.pickup_location_url;
+        map.target = "_blank";
+        map.rel = "noopener noreferrer";
+        actions.append(map);
+    }
+    if (actions.children.length) stub.append(actions);
+
+    ticket.append(main, stub);
+    return ticket;
+}
+
+let allBookings = [];
+
+function renderList() {
+    const q = $("search").value.trim().toLowerCase();
+    const list = !q ? allBookings : allBookings.filter(b =>
+        [b.id, b.source, b.destination, b.customer_name, b.customer_phone, b.customer_email]
+            .join(" ").toLowerCase().includes(q)
+    );
+
+    $("acceptedCount").textContent = list.length;
+
+    if (!allBookings.length) {
+        showMessage("No accepted bookings yet", "Once you accept a request, it will appear here.", false);
+        return;
+    }
+    if (!list.length) {
+        showMessage("No match found", "Try a different name, place or booking number.", false);
+        return;
+    }
+
+    const wrap = $("acceptedBookings");
+    wrap.innerHTML = "";
+    list.forEach((b, i) => wrap.append(renderTicket(b, i)));
+}
+
+async function loadAcceptedBookings() {
+    try {
+        const data = await apiRequest("/api/bookings/driver/accepted/");
+        allBookings = data.bookings || [];
+        updateStats(allBookings);
+        renderList();
+    } catch (err) {
+        console.error("Accepted bookings error:", err);
+        $("acceptedCount").textContent = "!";
+        showMessage("Unable to load bookings", err.message, true);
+    }
+}
+
+$("search").addEventListener("input", renderList);
+
+loadAcceptedBookings();
+setInterval(loadAcceptedBookings, 10000);
+</script>
+
+</body>
+</html>

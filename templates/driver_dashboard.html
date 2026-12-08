@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driver Dashboard | Express Booking</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Figtree:wght@400..900&display=swap" rel="stylesheet">
+
+<style>
+:root{
+--ink:#0d0d10;--ink-2:#1a1a20;--ink-3:#26262e;--muted:#7b7b86;--text-2:#3a3a44;
+--line:#efe9cf;--line-2:#e4dcb4;--paper:#fff;--surface:#fcfbf4;
+--yellow:#ffc400;--yellow-2:#ffe066;--yellow-deep:#d99c00;--yellow-soft:#fff8da;--yellow-ring:rgba(255,196,0,.32);
+--red:#ff3b46;--red-ink:#c81e29;--red-soft:#fff0f1;--green:#14a04c;--green-soft:#e8f8ee;--blue:#1d4ed8;--blue-soft:#e4ecff;
+--font-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+--font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.45,.5,1)}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{position:relative;min-height:100vh;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden;
+background:#fff}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,59,70,.55)}70%{box-shadow:0 0 0 9px rgba(255,59,70,0)}100%{box-shadow:0 0 0 0 rgba(255,59,70,0)}}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(20,160,76,.5)}70%{box-shadow:0 0 0 8px rgba(20,160,76,0)}100%{box-shadow:0 0 0 0 rgba(20,160,76,0)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reveal{animation:riseIn .7s var(--ease) both;animation-delay:var(--d,0s)}
+
+/* ===== NAV ===== */
+.nav{position:sticky;top:14px;z-index:30;max-width:1200px;margin:14px auto 0;padding:0 clamp(14px,3vw,40px)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px;padding:0 14px 0 12px;border-radius:999px;
+background:rgba(255,255,255,.85);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+border:1px solid rgba(13,13,16,.07);box-shadow:0 18px 40px -26px rgba(13,13,16,.35)}
+.brand{display:inline-flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;flex-shrink:0;transition:transform .6s var(--spring)}
+.brand:hover .logo{transform:rotate(-10deg) scale(1.08)}
+.brand-text{font-family:var(--font-display);font-size:19px;font-weight:800;letter-spacing:-.02em}
+.brand-text em{font-style:normal;color:var(--red)}
+.live{display:inline-flex;align-items:center;gap:9px;padding:8px 15px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:13px;font-weight:800}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:livePulse 1.8s infinite}
+
+/* ===== LAYOUT ===== */
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:clamp(24px,4vw,44px) clamp(14px,4vw,40px) 90px;display:grid;gap:clamp(18px,2.4vw,26px)}
+.greet{font-family:var(--font-display);font-size:clamp(32px,4.6vw,56px);font-weight:300;letter-spacing:-.04em;line-height:1.02}
+.greet b{font-weight:800}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,2vw,22px);align-items:stretch}
+
+/* ===== DRIVER CARD (light, huge) ===== */
+.id{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:400px;padding:40px;border-radius:36px;
+background:#fff;border:1px solid var(--line-2);box-shadow:0 40px 70px -45px rgba(217,156,0,.7)}
+.id::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,var(--yellow) 0 22px,var(--ink) 22px 30px)}
+.id::after{content:"";position:absolute;right:-70px;bottom:-70px;width:260px;height:260px;border-radius:50%;
+background:radial-gradient(circle,var(--yellow-soft) 0 60%,transparent 61%);pointer-events:none}
+.id>*{position:relative;z-index:1}
+.id-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}
+.id-chip{padding:7px 14px;border-radius:999px;background:var(--yellow);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.id-brand{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--muted)}
+.id-top{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-top:34px}
+.id-who{display:flex;align-items:center;gap:22px;min-width:0}
+.avatar{width:100px;height:100px;flex-shrink:0;display:grid;place-items:center;border-radius:32px;
+background:linear-gradient(145deg,var(--yellow-2),var(--yellow) 55%,var(--yellow-deep));font-family:var(--font-display);font-size:42px;font-weight:800;
+box-shadow:0 18px 30px -16px rgba(217,156,0,.8),inset 0 1px 0 rgba(255,255,255,.6)}
+.id-name{font-family:var(--font-display);font-size:clamp(30px,3.8vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.05;overflow-wrap:anywhere}
+.id-car{margin-top:8px;font-size:17px;color:var(--muted);overflow-wrap:anywhere}
+.id-plate{padding:12px 24px;border-radius:14px;background:var(--yellow);font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:.18em;
+box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--yellow);overflow-wrap:anywhere}
+.id-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:auto;padding-top:32px}
+.id-meta div{min-width:0;padding:16px 18px;border-radius:18px;background:var(--yellow-soft);border:1px solid #f6e49a}
+.id-meta small{display:block;margin-bottom:5px;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8a6400}
+.id-meta strong{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.id-error{margin-top:12px;font-size:13px;font-weight:700;color:var(--red-ink)}
+.id-error:empty{display:none}
+.skeleton{display:inline-block;width:100px;height:12px;border-radius:6px;background:linear-gradient(90deg,#eeebe0 25%,#f8f6ee 50%,#eeebe0 75%);background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite}
+
+/* ===== GAUGE CARD ===== */
+.gauge-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:24px;border-radius:32px;background:#fff;border:1px solid var(--line-2);box-shadow:0 40px 60px -48px rgba(13,13,16,.4)}
+.gauge-card::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 180px at 50% 0%,var(--yellow-soft),transparent 70%);pointer-events:none}
+.gauge{position:relative;width:min(230px,62vw);aspect-ratio:1;margin-top:4px}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.g-track{fill:none;stroke:#f1efe7;stroke-width:14}
+.g-fill{fill:none;stroke:url(#gGrad);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1.3s var(--ease);filter:drop-shadow(0 6px 10px rgba(255,196,0,.45))}
+.g-ticks line{stroke:#d8d4c6;stroke-width:2;stroke-linecap:round}
+.gauge-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.gauge-c span{font-family:var(--font-display);font-size:58px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.gauge-c small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.gauge-meta{position:relative;display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;font-weight:700;color:var(--text-2)}
+.gauge-meta strong{padding:5px 12px;border-radius:999px;background:var(--yellow);font-family:var(--font-display);font-weight:800;font-variant-numeric:tabular-nums}
+.mini{position:relative;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto;padding-top:20px}
+.mini-btn{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 14px 13px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-align:left;transition:transform .3s var(--spring),border-color .25s,background .25s,box-shadow .3s}
+.mini-btn:hover{transform:translateY(-3px);border-color:var(--yellow-deep);background:#fff;box-shadow:0 16px 26px -20px rgba(13,13,16,.45)}
+.mini-btn small{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mini-btn b{font-family:var(--font-display);font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+
+/* ===== BLOCKS ===== */
+.block{position:relative;padding:clamp(20px,2.6vw,30px);border-radius:32px;background:#fff;border:1px solid var(--line-2);box-shadow:0 40px 60px -50px rgba(13,13,16,.4);min-width:0;scroll-margin-top:110px}
+.block-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.title-row{display:inline-flex;align-items:center;gap:12px}
+.block-head h2{font-family:var(--font-display);font-size:clamp(22px,2.4vw,27px);font-weight:800;letter-spacing:-.03em}
+.live-dot{width:10px;height:10px;border-radius:50%;background:var(--line-2);transition:background .3s}
+.live-dot.on{background:var(--red);animation:ping 1.6s infinite}
+.pill{min-width:40px;padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--yellow);font-family:var(--font-display);font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.stack{display:grid;gap:16px}
+.empty{padding:38px 18px;text-align:center;border-radius:24px;border:1.5px dashed var(--line-2);background:var(--surface);color:var(--muted)}
+.empty h3{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--ink);margin-bottom:6px}
+.empty p{font-size:14px;line-height:1.55}
+
+/* ===== TICKETS ===== */
+.ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 250px;background:#fff;border-radius:26px;border:1px solid var(--line-2);box-shadow:0 24px 40px -34px rgba(13,13,16,.4);transition:transform .4s var(--spring),box-shadow .4s,border-color .3s;animation:msgIn .5s var(--ease) both}
+.ticket:hover{transform:translateY(-4px);border-color:var(--yellow-deep);box-shadow:0 30px 50px -30px rgba(217,156,0,.45)}
+.t-main{min-width:0;padding:24px 26px}
+.t-stub{position:relative;display:flex;flex-direction:column;gap:14px;padding:24px 22px;border-left:2px dashed var(--line-2);background:linear-gradient(180deg,var(--surface),#fff);border-radius:0 26px 26px 0}
+.t-stub::before,.t-stub::after{content:"";position:absolute;left:-12px;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid var(--line-2)}
+.t-stub::before{top:-12px}.t-stub::after{bottom:-12px}
+.t-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px}
+.t-id{font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em}
+.tag{padding:6px 12px;border-radius:999px;background:var(--yellow-soft);color:#8a6400;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.tag.is-accepted{background:var(--green-soft);color:var(--green)}
+.tag.is-completed{background:var(--blue-soft);color:var(--blue)}
+.tag.is-danger{background:var(--red-soft);color:var(--red-ink)}
+.tl{position:relative;display:grid;gap:18px;padding-left:30px}
+.tl::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:repeating-linear-gradient(180deg,var(--ink) 0 5px,transparent 5px 9px)}
+.tl-stop{position:relative;min-width:0}
+.tl-stop::before{content:"";position:absolute;left:-30px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 5px var(--yellow-soft)}
+.tl-stop.drop::before{background:#fff;border:4px solid var(--ink);box-shadow:none}
+.tl-stop small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.tl-stop strong{display:block;font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.t-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{display:inline-flex;align-items:center;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text-2);overflow-wrap:anywhere}
+.chip a{font-weight:800;color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow-deep);text-decoration-thickness:2px;text-underline-offset:3px}
+.s-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.s-item{min-width:0}
+.s-item small{display:block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.s-item strong{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.fare{padding:16px 18px;border-radius:20px;background:linear-gradient(150deg,var(--ink-3),var(--ink));color:#fff}
+.fare small{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.fare strong{display:block;margin-top:4px;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--yellow);font-variant-numeric:tabular-nums}
+.t-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.t-actions button{height:46px;border-radius:14px;font-size:14px;font-weight:800;transition:transform .2s var(--spring),background .25s,color .25s,border-color .25s}
+.t-actions button:active:not(:disabled){transform:scale(.96)}
+.t-actions button:disabled{opacity:.5}
+.btn-accept{background:var(--yellow);box-shadow:0 12px 22px -14px rgba(217,156,0,.9)}
+.btn-accept:hover:not(:disabled){background:var(--ink);color:var(--yellow);transform:translateY(-2px)}
+.btn-reject{background:#fff;color:var(--red-ink);border:1.5px solid var(--line-2)!important}
+.btn-reject:hover:not(:disabled){background:var(--red-soft);border-color:#f5c2c6!important}
+
+/* ===== ALL BOOKINGS ===== */
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px 12px 12px;border-radius:20px;background:var(--surface);border:1px solid var(--line);transition:transform .3s var(--spring),background .25s,border-color .25s;animation:msgIn .45s var(--ease) both}
+.row:hover{transform:translateX(4px);background:#fff;border-color:var(--yellow-deep)}
+.r-date{display:grid;place-items:center;align-content:center;height:62px;border-radius:16px;background:var(--ink);color:#fff}
+.r-date b{font-family:var(--font-display);font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.r-date small{margin-top:4px;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow)}
+.r-main{min-width:0}
+.r-main strong{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.r-main small{display:block;margin-top:5px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.r-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.r-side strong{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--green);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ===== SPLIT + CALENDAR ===== */
+.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,2vw,22px);align-items:start}
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.cal-head h3{font-family:var(--font-display);font-size:19px;font-weight:800;letter-spacing:-.02em}
+.nav-btn{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;border:1.5px solid var(--line-2);background:#fff;font-size:20px;line-height:1;transition:background .25s,border-color .25s,transform .2s var(--spring)}
+.nav-btn:hover{background:var(--yellow);border-color:var(--yellow);transform:scale(1.06)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center}
+.cal-weekdays span{padding:4px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cal-day{position:relative;min-width:0;aspect-ratio:1;border-radius:14px;background:var(--surface);border:1.5px solid transparent;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;transition:transform .2s var(--spring),background .2s,border-color .2s}
+.cal-day:hover:not(:disabled):not(.empty){transform:translateY(-2px);border-color:var(--yellow-deep);background:var(--yellow-soft)}
+.cal-day.empty{background:transparent;pointer-events:none}
+.cal-day.today{border-color:var(--ink);background:#fff}
+.cal-day.unavailable{color:var(--red-ink);background:repeating-linear-gradient(135deg,var(--red-soft) 0 7px,#fff 7px 12px);border-color:#f5c2c6}
+.cal-day.unavailable::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--red);transform:translateX(-50%)}
+.cal-day.selected{background:var(--yellow);border-color:var(--ink);box-shadow:0 10px 20px -12px rgba(217,156,0,.9)}
+.cal-day.past{opacity:.35;cursor:not-allowed}
+.cal-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin-top:16px}
+.legend{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--text-2)}
+.legend i{width:12px;height:12px;border-radius:4px;border:1.5px solid var(--line-2);background:var(--surface)}
+.legend i.off{border-color:#f5c2c6;background:repeating-linear-gradient(135deg,var(--red-soft) 0 3px,#fff 3px 6px)}
+.legend i.now{border-color:var(--ink);background:#fff}
+.cal-panel{margin-top:20px;padding:20px;border-radius:24px;background:linear-gradient(150deg,var(--ink-2),var(--ink));color:#fff}
+.cal-label{display:block;font-size:13px;font-weight:700;color:rgba(255,255,255,.6);margin-bottom:12px}
+.cal-label b{color:var(--yellow);font-weight:800}
+.cal-reason{width:100%;height:50px;padding:0 16px;margin-bottom:12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;font-family:var(--font);font-size:14px;font-weight:600;outline:none;transition:border-color .25s,background .25s,box-shadow .25s}
+.cal-reason::placeholder{color:rgba(255,255,255,.35);font-weight:500}
+.cal-reason:focus{border-color:var(--yellow);background:rgba(255,255,255,.09);box-shadow:0 0 0 4px var(--yellow-ring)}
+.cal-reason:disabled{opacity:.45}
+.cal-btn{width:100%;height:52px;border-radius:16px;background:var(--yellow);color:var(--ink);font-family:var(--font-display);font-size:16px;font-weight:800;transition:transform .25s var(--spring),box-shadow .3s}
+.cal-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 16px 26px -14px rgba(255,196,0,.9)}
+.cal-btn.remove{background:var(--red);color:#fff}
+.cal-btn:disabled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.4)}
+#calendarMessage{min-height:18px;margin-top:12px;font-size:13px;font-weight:700;line-height:1.5;text-align:center}
+#calendarMessage.error{color:#ff8a8a}
+#calendarMessage.success{color:#6ee7a0}
+.cal-loading{grid-column:1/-1;padding:30px 10px;font-size:14px;color:var(--muted)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:960px){
+.hero,.split{grid-template-columns:1fr}
+.ticket{grid-template-columns:minmax(0,1fr)}
+.t-stub{border-left:none;border-top:2px dashed var(--line-2);border-radius:0 0 26px 26px}
+.t-stub::before{top:-12px;left:-12px}
+.t-stub::after{top:-12px;left:auto;right:-12px;bottom:auto}}
+@media(max-width:600px){
+.nav{top:8px;margin-top:8px}
+.nav-in{height:60px;padding:0 10px 0 8px}
+.logo{width:36px;height:36px}.brand-text{font-size:16px}
+.wrap{gap:16px}
+.id{min-height:0;padding:26px 20px;border-radius:28px}
+.id-top{margin-top:26px}
+.avatar{width:68px;height:68px;font-size:28px;border-radius:22px}
+.id-plate{font-size:19px}
+.id-meta{grid-template-columns:1fr}
+.gauge-card,.block{padding:20px 18px;border-radius:26px}
+.mini{gap:8px}.mini-btn{padding:12px}.mini-btn b{font-size:22px}
+.t-main{padding:20px 18px}
+.row{grid-template-columns:62px minmax(0,1fr);gap:12px}
+.r-date{height:56px}
+.r-side{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+.cal-grid{gap:5px}.cal-day{border-radius:11px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== Tone-on-tone dashboard background (speedometer style) ===== */
+.car-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.car-bg>svg{position:absolute;display:block}
+.cb-speed{width:min(1000px,125vw);top:-70px;right:-330px}
+.cb-tyre{width:420px;bottom:-140px;left:-120px;animation:spin 140s linear infinite}
+.cb-wheel{width:260px;bottom:-80px;left:40%;transform:rotate(-12deg)}
+.cb-car{width:430px;bottom:22px;right:3%}
+.needle{transform-origin:300px 300px;transform:rotate(12deg);animation:needleIn 2.4s var(--ease) both,needleIdle 7s ease-in-out 2.4s infinite}
+@keyframes needleIn{0%{transform:rotate(-125deg)}45%{transform:rotate(34deg)}70%{transform:rotate(6deg)}100%{transform:rotate(12deg)}}
+@keyframes needleIdle{0%,100%{transform:rotate(12deg)}50%{transform:rotate(19deg)}}
+@media(max-width:600px){
+.cb-speed{width:640px;top:-30px;right:-300px}
+.cb-tyre{width:240px;bottom:-80px;left:-80px}
+.cb-car{width:250px;bottom:14px;right:-30px}
+.cb-wheel{display:none}}
+
+/* greeting like the reference */
+.greet b{color:#e5202e;font-style:italic;font-weight:800}
+
+/* dark stat tiles with yellow numbers */
+.gauge-card .mini-btn{background:linear-gradient(150deg,#232329,#0d0d10);border-color:#0d0d10;box-shadow:0 18px 26px -18px rgba(13,13,16,.75)}
+.gauge-card .mini-btn:hover{background:linear-gradient(150deg,#2c2c34,#131317);border-color:var(--yellow)}
+.gauge-card .mini-btn small{color:rgba(255,255,255,.55)}
+.gauge-card .mini-btn b{color:var(--yellow)}
+
+/* full colour car parts on a pure white page */
+.car-bg>svg:not(.cb-defs){opacity:.42;filter:drop-shadow(0 26px 24px rgba(0,0,0,.18))}
+.car-bg>svg.cb-defs{width:0;height:0}
+</style>
+</head>
+
+<body>
+
+<!-- Full colour car parts background -->
+<div class="car-bg" aria-hidden="true">
+    <svg class="cb-defs" width="0" height="0" style="position:absolute">
+        <defs>
+            <linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f6f6"/><stop offset=".3" stop-color="#a9adb3"/><stop offset=".5" stop-color="#eceff2"/><stop offset=".75" stop-color="#7d838b"/><stop offset="1" stop-color="#cfd3d8"/></linearGradient>
+            <linearGradient id="gChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".35" stop-color="#8d939b"/><stop offset=".6" stop-color="#dfe3e8"/><stop offset="1" stop-color="#5d636b"/></linearGradient>
+            <radialGradient id="gTyre" cx=".5" cy=".5" r=".5"><stop offset=".82" stop-color="#1d1d20"/><stop offset=".93" stop-color="#3a3a40"/><stop offset="1" stop-color="#0b0b0d"/></radialGradient>
+            <radialGradient id="gDish" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3d3f45"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient>
+            <radialGradient id="gFace" cx=".5" cy=".4" r=".65"><stop offset="0" stop-color="#363c47"/><stop offset="1" stop-color="#08090b"/></radialGradient>
+            <linearGradient id="gLeather" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="180" y2="190"><stop offset="0" stop-color="#62626c"/><stop offset=".5" stop-color="#1c1c21"/><stop offset="1" stop-color="#09090b"/></linearGradient>
+            <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".45" stop-color="#ffc400"/><stop offset="1" stop-color="#b87d00"/></linearGradient>
+            <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5d3e8"/><stop offset="1" stop-color="#2c4254"/></linearGradient>
+            <radialGradient id="gHead" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff4a8"/><stop offset="1" stop-color="#ffc400" stop-opacity="0"/></radialGradient>
+            <symbol id="wheel" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="97" fill="url(#gTyre)"/>
+                <circle cx="100" cy="100" r="93" fill="none" stroke="#000" stroke-width="7" stroke-dasharray="5 5" opacity=".55"/>
+                <circle cx="100" cy="100" r="80" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
+                <circle cx="100" cy="100" r="64" fill="url(#gChrome)"/>
+                <circle cx="100" cy="100" r="57" fill="url(#gDish)"/>
+                <g fill="url(#gMetal)" stroke="#40444a" stroke-width=".8">
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(72 100 100)"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(144 100 100)"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(216 100 100)"/>
+                    <path d="M91 96 L87 50 Q100 43 113 50 L109 96 Z" transform="rotate(288 100 100)"/>
+                </g>
+                <circle cx="100" cy="100" r="16" fill="url(#gChrome)" stroke="#4a4e55"/>
+                <circle cx="100" cy="100" r="6" fill="#ffc400"/>
+                <ellipse cx="70" cy="58" rx="42" ry="15" fill="#fff" opacity=".14" transform="rotate(-38 70 58)"/>
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- Big speedometer, cropped on the right -->
+    <svg class="cb-speed" viewBox="0 0 600 600">
+        <circle cx="300" cy="300" r="292" fill="url(#gChrome)"/>
+        <circle cx="300" cy="300" r="272" fill="#08080a"/>
+        <circle cx="300" cy="300" r="264" fill="url(#gFace)"/>
+        <circle cx="300" cy="300" r="252" fill="none" stroke="#ffc400" stroke-width="4"/>
+        <path d="M126.8 473.2 A245 245 0 1 1 473.2 473.2" fill="none" stroke="#ff3b30" stroke-width="10" stroke-dasharray="0 950 204"/>
+        <path d="M140.9 459.1 A225 225 0 1 1 459.1 459.1" fill="none" stroke="#e9e9ec" stroke-width="14" stroke-dasharray="2.5 36.77"/>
+        <path d="M140.9 459.1 A225 225 0 1 1 459.1 459.1" fill="none" stroke="#ffc400" stroke-width="30" stroke-dasharray="6 111.8"/>
+        <g fill="#f1f1f4" font-family="Bricolage Grotesque,Figtree,Arial,sans-serif" font-size="42" font-weight="800" text-anchor="middle" dominant-baseline="middle">
+            <text x="179.8" y="420.2">0</text><text x="135.8" y="344">30</text><text x="135.8" y="256">60</text>
+            <text x="179.8" y="179.8">90</text><text x="256" y="135.8">120</text><text x="344" y="135.8">150</text>
+            <text x="420.2" y="179.8">180</text><text x="464.2" y="256">210</text><text x="464.2" y="344">240</text><text x="420.2" y="420.2">270</text>
+        </g>
+        <text x="300" y="400" fill="#9b9ba3" font-family="Arial,sans-serif" font-size="22" text-anchor="middle">km/h</text>
+        <g class="needle">
+            <polygon points="291 300 300 66 309 300" fill="#ff3b30"/>
+            <polygon points="293 300 300 345 307 300" fill="#ff3b30"/>
+        </g>
+        <circle cx="300" cy="300" r="30" fill="url(#gChrome)"/>
+        <circle cx="300" cy="300" r="13" fill="#ffc400"/>
+        <path d="M60 230 A250 250 0 0 1 540 230 Q300 150 60 230Z" fill="#fff" opacity=".08"/>
+    </svg>
+
+    <!-- Tyre with alloy rim -->
+    <svg class="cb-tyre" viewBox="0 0 200 200"><use href="#wheel" width="200" height="200"/></svg>
+
+    <!-- Steering wheel -->
+    <svg class="cb-wheel" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="86" fill="none" stroke="url(#gLeather)" stroke-width="18"/>
+        <circle cx="100" cy="100" r="86" fill="none" stroke="#ffc400" stroke-width="1.2" stroke-dasharray="3 4"/>
+        <g stroke="url(#gLeather)" stroke-width="16" stroke-linecap="round"><path d="M16 102 H76"/><path d="M124 102 H184"/><path d="M100 124 V184"/></g>
+        <circle cx="100" cy="100" r="27" fill="#17171b" stroke="url(#gChrome)" stroke-width="3"/>
+        <circle cx="100" cy="100" r="10" fill="#ffc400"/>
+    </svg>
+
+    <!-- Yellow car -->
+    <svg class="cb-car" viewBox="0 0 400 170">
+        <ellipse cx="200" cy="158" rx="185" ry="9" fill="#000" opacity=".35"/>
+        <path d="M16 118 Q16 98 44 94 L108 88 Q130 56 176 48 L252 48 Q292 52 314 88 L362 94 Q388 98 388 118 V128 H16 Z" fill="url(#gBody)"/>
+        <path d="M130 80 Q150 58 180 52 L250 52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M124 88 Q142 62 180 56 L206 56 L206 88 Z" fill="url(#gGlass)"/>
+        <path d="M216 56 L250 56 Q278 60 298 88 L216 88 Z" fill="url(#gGlass)"/>
+        <path d="M18 113 Q200 106 386 113" fill="none" stroke="#0d0d10" stroke-width="3" opacity=".7"/>
+        <path d="M211 56 V122" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/>
+        <rect x="190" y="96" width="14" height="3.5" rx="1.7" fill="#7c5a00"/>
+        <ellipse cx="380" cy="104" rx="14" ry="9" fill="url(#gHead)"/>
+        <rect x="16" y="100" width="6" height="11" rx="2" fill="#ff3b30"/>
+        <circle cx="84" cy="128" r="40" fill="#09090b"/><circle cx="318" cy="128" r="40" fill="#09090b"/>
+        <use href="#wheel" x="48" y="92" width="72" height="72"/>
+        <use href="#wheel" x="282" y="92" width="72" height="72"/>
+    </svg>
+</div>
+
+<header class="nav">
+    <div class="nav-in">
+        <div class="brand">
+            <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                    <linearGradient id="lgTile" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#ffc400"/><stop offset="1" stop-color="#d88f00"/>
+                    </linearGradient>
+                </defs>
+                <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#lgTile)"/>
+                <circle cx="32" cy="33" r="20" fill="#0d0d10"/>
+                <circle cx="32" cy="33" r="16" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
+                <path d="M40.5 21.5 A15 15 0 0 1 43 43" fill="none" stroke="#ff3b46" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M31.2 35 L32 18.5 L32.8 35 L32 38 Z" fill="#ff3b46"/>
+                <circle cx="32" cy="33" r="3.6" fill="#ffc400"/>
+            </svg>
+            <span class="brand-text">Express <em>Booking</em></span>
+        </div>
+        <span class="live"><i></i>Live</span>
+    </div>
+</header>
+
+<main class="wrap">
+
+    <h1 class="greet reveal" style="--d:.02s"><span id="greetWord">Hello</span>, <b id="greetName">driver</b></h1>
+
+    <section class="hero">
+
+        <article class="id reveal" id="idCard" style="--d:.05s">
+            <div class="id-head">
+                <span class="id-chip">Driver ID</span>
+                <span class="id-brand">Express Booking</span>
+            </div>
+
+            <div class="id-top">
+                <div class="id-who">
+                    <div class="avatar" id="idAvatar">D</div>
+                    <div>
+                        <div class="id-name" id="idName"><span class="skeleton"></span></div>
+                        <div class="id-car" id="idCar"><span class="skeleton"></span></div>
+                    </div>
+                </div>
+                <div class="id-plate" id="idPlate">----</div>
+            </div>
+
+            <div class="id-meta">
+                <div>
+                    <small>Experience</small>
+                    <strong id="idExp"><span class="skeleton"></span></strong>
+                </div>
+                <div>
+                    <small>Email</small>
+                    <strong id="idEmail"><span class="skeleton"></span></strong>
+                </div>
+            </div>
+
+            <p class="id-error" id="idError"></p>
+        </article>
+
+        <article class="gauge-card reveal" style="--d:.12s">
+            <div class="gauge">
+                <svg viewBox="0 0 230 230" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="gGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ffb000"/>
+                        </linearGradient>
+                    </defs>
+                    <g class="g-ticks">
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(0 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(30 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(60 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(90 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(120 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(150 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(180 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(210 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(240 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(270 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(300 115 115)"/>
+                        <line x1="115" y1="6" x2="115" y2="14" transform="rotate(330 115 115)"/>
+                    </g>
+                    <circle class="g-track" cx="115" cy="115" r="92"/>
+                    <circle class="g-fill" id="ringFill" cx="115" cy="115" r="92"/>
+                </svg>
+                <div class="gauge-c">
+                    <span id="totalBookings">0</span>
+                    <small>Total bookings</small>
+                </div>
+            </div>
+
+            <div class="gauge-meta">Acceptance <strong id="ringPct">0%</strong></div>
+
+            <div class="mini">
+                <button class="mini-btn" id="statPending" type="button"><small>Pending</small><b id="pendingCount">0</b></button>
+                <button class="mini-btn" id="statAccepted" type="button"><small>Accepted</small><b id="acceptedCount">0</b></button>
+                <button class="mini-btn" id="statTotal" type="button"><small>All</small><b>↓</b></button>
+            </div>
+        </article>
+
+    </section>
+
+    <section class="block reveal" id="requestsSection" style="--d:.2s">
+        <div class="block-head">
+            <div class="title-row">
+                <span class="live-dot" id="liveDot"></span>
+                <h2>Incoming requests</h2>
+            </div>
+            <span class="pill" id="requestCount">0</span>
+        </div>
+        <div class="stack" id="incomingRequests"></div>
+    </section>
+
+    <div class="split">
+
+        <section class="block reveal" id="allSection" style="--d:.26s">
+            <div class="block-head">
+                <h2>All bookings</h2>
+                <span class="pill" id="allBookingCount">0</span>
+            </div>
+            <div class="rows" id="allBookings"></div>
+        </section>
+
+        <section class="block reveal" style="--d:.32s">
+            <div class="block-head"><h2>Availability</h2></div>
+
+            <div class="cal-head">
+                <button type="button" class="nav-btn" id="calPrev" aria-label="Previous month">‹</button>
+                <h3 id="calMonth">—</h3>
+                <button type="button" class="nav-btn" id="calNext" aria-label="Next month">›</button>
+            </div>
+
+            <div class="cal-grid cal-weekdays">
+                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+
+            <div class="cal-grid" id="calDays"><div class="cal-loading">Loading...</div></div>
+
+            <div class="cal-legend">
+                <span class="legend"><i></i>Open</span>
+                <span class="legend"><i class="off"></i>Off</span>
+                <span class="legend"><i class="now"></i>Today</span>
+            </div>
+
+            <div class="cal-panel">
+                <span class="cal-label" id="selectedDateLabel">Pick a date</span>
+                <input type="text" class="cal-reason" id="unavailableReason" placeholder="Reason (optional)" maxlength="255" disabled>
+                <button type="button" class="cal-btn" id="calendarActionBtn" disabled>Select a date</button>
+                <div id="calendarMessage" role="status" aria-live="polite"></div>
+            </div>
+        </section>
+
+    </div>
+
+</main>
+
+<script>
+
+// ==========================================
+// AUTH
+// ==========================================
+
+const accessToken = sessionStorage.getItem("access_token");
+
+if (!accessToken) {
+    window.location.href = "/";
+}
+
+const $ = id => document.getElementById(id);
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Time based greeting
+(function () {
+    const h = new Date().getHours();
+    $("greetWord").textContent = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+})();
+
+
+// ==========================================
+// API HELPER
+// ==========================================
+
+async function apiRequest(url, options = {}) {
+
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            ...(options.headers || {}),
+            "Authorization": "Bearer " + accessToken
+        }
+    });
+
+    let data = {};
+
+    try {
+        data = await response.json();
+    } catch (error) {
+        data = {};
+    }
+
+    if (response.status === 401) {
+        sessionStorage.clear();
+        window.location.href = "/";
+        throw new Error("Session expired. Please login again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(data.error || data.detail || data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+
+// ==========================================
+// HELPERS
+// ==========================================
+
+function createElement(tag, className, text) {
+
+    const element = document.createElement(tag);
+
+    if (className) element.className = className;
+
+    if (text !== undefined && text !== null) {
+        element.textContent = text;
+    }
+
+    return element;
+}
+
+function formatDate(value) {
+
+    if (!value) return "Not available";
+
+    const date = new Date(value + "T00:00:00");
+
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatTime(value) {
+
+    if (!value) return "Not available";
+
+    const parts = String(value).split(":");
+
+    if (parts.length < 2) return value;
+
+    let hours = Number(parts[0]);
+    const minutes = parts[1];
+    const period = hours >= 12 ? "PM" : "AM";
+
+    hours = hours % 12 || 12;
+
+    return `${hours}:${minutes} ${period}`;
+}
+
+function formatFare(value) {
+    return value != null ? "₹" + Number(value).toLocaleString("en-IN") : "Not available";
+}
+
+function formatDistance(value) {
+    return value != null ? value + " km" : "Not available";
+}
+
+function getCustomerValue(booking, field) {
+
+    const customer = booking.customer || {};
+
+    const possibleFields = {
+        name: [booking.customer_name, customer.full_name, customer.name, customer.username],
+        email: [booking.customer_email, customer.email],
+        phone: [booking.customer_phone, customer.phone, customer.phone_number]
+    };
+
+    return possibleFields[field].find(
+        value => value !== undefined && value !== null && value !== ""
+    ) || "Not available";
+}
+
+function statusClass(status) {
+
+    if (status === "accepted") return "is-accepted";
+    if (status === "completed") return "is-completed";
+    if (["rejected", "expired", "cancelled"].includes(status)) return "is-danger";
+
+    return "";
+}
+
+// Smoothly counts a number up to its new value
+function countTo(element, value) {
+
+    const end = Number(value) || 0;
+    const start = Number(element.dataset.v) || 0;
+
+    element.dataset.v = end;
+
+    if (REDUCED_MOTION || start === end) {
+        element.textContent = end;
+        return;
+    }
+
+    const began = performance.now();
+    const duration = 800;
+
+    const step = now => {
+
+        const progress = Math.min(1, (now - began) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+
+        element.textContent = Math.round(start + (end - start) * eased);
+
+        if (progress < 1) requestAnimationFrame(step);
+    };
+
+    requestAnimationFrame(step);
+}
+
+function showEmptyState(container, title, text) {
+
+    container.innerHTML = "";
+
+    const empty = createElement("div", "empty");
+
+    empty.appendChild(createElement("h3", "", title));
+    empty.appendChild(createElement("p", "", text));
+
+    container.appendChild(empty);
+}
+
+function scrollToSection(sectionId) {
+
+    const section = document.getElementById(sectionId);
+
+    if (section) {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+
+// ==========================================
+// RING (acceptance rate)
+// ==========================================
+
+const RING_CIRCUMFERENCE = 2 * Math.PI * 92;
+
+$("ringFill").style.strokeDasharray = RING_CIRCUMFERENCE;
+$("ringFill").style.strokeDashoffset = RING_CIRCUMFERENCE;
+
+function updateRing(accepted, total) {
+
+    const percent = total ? Math.round((accepted / total) * 100) : 0;
+
+    $("ringFill").style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - percent / 100);
+    $("ringPct").textContent = percent + "%";
+}
+
+
+// ==========================================
+// DRIVER PROFILE
+// ==========================================
+
+async function loadDriverProfile() {
+
+    try {
+
+        const data = await apiRequest("/driver/api/profile/");
+
+        const fullName = data.full_name || "Driver";
+
+        $("idName").textContent = fullName;
+        $("idAvatar").textContent = fullName.charAt(0).toUpperCase();
+        $("greetName").textContent = fullName.split(" ")[0];
+        $("idCar").textContent = data.car_model || "Vehicle not added";
+        $("idPlate").textContent = (data.car_number || "NO PLATE").toUpperCase();
+        $("idExp").textContent = (data.experience ?? 0) + " yrs";
+        $("idEmail").textContent = data.email || "Not available";
+
+    } catch (error) {
+
+        console.error("Driver profile error:", error);
+
+        $("idName").textContent = "Driver";
+        $("idCar").textContent = "";
+        $("idError").textContent = error.message;
+    }
+}
+
+
+// ==========================================
+// BOOKING CARDS
+// ==========================================
+
+function renderTicket(booking, pending) {
+
+    const ticket = createElement("article", "ticket");
+    const status = String(booking.status || "pending").toLowerCase();
+
+    const main = createElement("div", "t-main");
+    const head = createElement("div", "t-head");
+
+    head.appendChild(createElement("span", "t-id", "Booking #" + booking.id));
+    head.appendChild(createElement("span", "tag " + statusClass(status), status.toUpperCase()));
+
+    const timeline = createElement("div", "tl");
+
+    const from = createElement("div", "tl-stop");
+    from.appendChild(createElement("small", "", "Pickup"));
+    from.appendChild(createElement("strong", "", booking.source || "Not available"));
+
+    const to = createElement("div", "tl-stop drop");
+    to.appendChild(createElement("small", "", "Drop"));
+    to.appendChild(createElement("strong", "", booking.destination || "Not available"));
+
+    timeline.appendChild(from);
+    timeline.appendChild(to);
+
+    const meta = createElement("div", "t-meta");
+
+    meta.appendChild(createElement("span", "chip", getCustomerValue(booking, "name")));
+    meta.appendChild(createElement("span", "chip", getCustomerValue(booking, "phone")));
+    meta.appendChild(createElement("span", "chip", getCustomerValue(booking, "email")));
+
+    if (booking.pickup_location_url) {
+
+        const chip = createElement("span", "chip");
+        const link = document.createElement("a");
+
+        link.href = booking.pickup_location_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Pickup map";
+
+        chip.appendChild(link);
+        meta.appendChild(chip);
+    }
+
+    main.appendChild(head);
+    main.appendChild(timeline);
+    main.appendChild(meta);
+
+    const stub = createElement("aside", "t-stub");
+    const grid = createElement("div", "s-grid");
+
+    const addItem = (label, value) => {
+
+        const item = createElement("div", "s-item");
+
+        item.appendChild(createElement("small", "", label));
+        item.appendChild(createElement("strong", "", value));
+
+        grid.appendChild(item);
+    };
+
+    addItem("Date", formatDate(booking.booking_date));
+    addItem("Time", formatTime(booking.booking_time));
+    addItem("Distance", formatDistance(booking.distance_km));
+
+    const fare = createElement("div", "fare");
+
+    fare.appendChild(createElement("small", "", "Estimated fare"));
+    fare.appendChild(createElement("strong", "", formatFare(booking.fare)));
+
+    stub.appendChild(grid);
+    stub.appendChild(fare);
+
+    if (pending) {
+
+        const actions = createElement("div", "t-actions");
+
+        const acceptButton = createElement("button", "btn-accept", "Accept");
+        const rejectButton = createElement("button", "btn-reject", "Reject");
+
+        acceptButton.type = "button";
+        rejectButton.type = "button";
+
+        acceptButton.addEventListener("click", () => respondToBooking(booking.id, "accept"));
+        rejectButton.addEventListener("click", () => respondToBooking(booking.id, "reject"));
+
+        actions.appendChild(acceptButton);
+        actions.appendChild(rejectButton);
+
+        stub.appendChild(actions);
+    }
+
+    ticket.appendChild(main);
+    ticket.appendChild(stub);
+
+    return ticket;
+}
+
+function renderRow(booking) {
+
+    const row = createElement("div", "row");
+    const status = String(booking.status || "pending").toLowerCase();
+
+    const dateBox = createElement("div", "r-date");
+    const parsed = booking.booking_date ? new Date(booking.booking_date + "T00:00:00") : null;
+    const valid = parsed && !Number.isNaN(parsed.getTime());
+
+    dateBox.appendChild(createElement("b", "", valid ? String(parsed.getDate()).padStart(2, "0") : "--"));
+    dateBox.appendChild(createElement("small", "", valid ? parsed.toLocaleString("en-US", { month: "short" }) : "—"));
+
+    const main = createElement("div", "r-main");
+
+    main.appendChild(createElement("strong", "", (booking.source || "—") + " → " + (booking.destination || "—")));
+    main.appendChild(createElement("small", "", "#" + booking.id + " · " + getCustomerValue(booking, "name") + " · " + getCustomerValue(booking, "phone")));
+
+    const side = createElement("div", "r-side");
+
+    side.appendChild(createElement("strong", "", formatFare(booking.fare)));
+    side.appendChild(createElement("span", "tag " + statusClass(status), status.toUpperCase()));
+
+    row.appendChild(dateBox);
+    row.appendChild(main);
+    row.appendChild(side);
+
+    return row;
+}
+
+
+// ==========================================
+// RENDER REQUESTS AND ALL BOOKINGS
+// ==========================================
+
+function renderBookingRequests(requests) {
+
+    const container = $("incomingRequests");
+
+    container.innerHTML = "";
+
+    $("requestCount").textContent = requests.length;
+    $("liveDot").classList.toggle("on", requests.length > 0);
+
+    if (!requests.length) {
+        showEmptyState(container, "No new requests", "New bookings will appear here.");
+        return;
+    }
+
+    requests.forEach((booking, index) => {
+
+        const ticket = renderTicket(booking, true);
+
+        ticket.style.animationDelay = `${index * 0.06}s`;
+        container.appendChild(ticket);
+    });
+}
+
+function renderAllBookings(bookings) {
+
+    const container = $("allBookings");
+
+    container.innerHTML = "";
+
+    $("allBookingCount").textContent = bookings.length;
+
+    if (!bookings.length) {
+        showEmptyState(container, "No bookings yet", "Your booking history will appear here.");
+        return;
+    }
+
+    bookings.forEach((booking, index) => {
+
+        const row = renderRow(booking);
+
+        row.style.animationDelay = `${index * 0.04}s`;
+        container.appendChild(row);
+    });
+}
+
+
+// ==========================================
+// FETCH BOOKINGS AND STATS
+// ==========================================
+
+let bookingRefreshInProgress = false;
+
+async function loadDriverBookingRequests() {
+
+    if (bookingRefreshInProgress) return;
+
+    bookingRefreshInProgress = true;
+
+    try {
+
+        const data = await apiRequest("/api/bookings/driver/requests/");
+
+        const total = data.total_bookings ?? 0;
+        const accepted = data.accepted_count ?? 0;
+
+        countTo($("totalBookings"), total);
+        countTo($("pendingCount"), data.pending_count ?? 0);
+        countTo($("acceptedCount"), accepted);
+
+        updateRing(accepted, total);
+
+        renderAllBookings(data.all_bookings || []);
+
+        const requests = Array.isArray(data)
+            ? data
+            : (data.requests || data.bookings || data.pending_bookings || []);
+
+        renderBookingRequests(requests);
+
+    } catch (error) {
+
+        console.error("Booking requests error:", error);
+
+        $("requestCount").textContent = "!";
+        $("liveDot").classList.remove("on");
+
+        showEmptyState($("incomingRequests"), "Unable to load requests", error.message);
+
+    } finally {
+
+        bookingRefreshInProgress = false;
+
+    }
+}
+
+
+// ==========================================
+// ACCEPT OR REJECT
+// ==========================================
+
+async function respondToBooking(bookingId, action) {
+
+    const confirmation = action === "accept"
+        ? "Are you sure you want to accept this booking?"
+        : "Are you sure you want to reject this booking?";
+
+    if (!window.confirm(confirmation)) return;
+
+    document.querySelectorAll(".t-actions button").forEach(button => {
+        button.disabled = true;
+    });
+
+    try {
+
+        const data = await apiRequest(
+            "/api/bookings/driver/respond/" + bookingId + "/",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: action })
+            }
+        );
+
+        alert(data.message || "Booking updated successfully.");
+
+        await loadDriverBookingRequests();
+
+    } catch (error) {
+
+        console.error("Booking response error:", error);
+
+        alert(error.message);
+
+        await loadDriverBookingRequests();
+    }
+}
+
+setInterval(loadDriverBookingRequests, 10000);
+
+
+// ==========================================
+// AVAILABILITY CALENDAR
+// ==========================================
+
+const availabilityAPI = "/driver/api/unavailable-dates/";
+
+const now = new Date();
+
+let calendarYear = now.getFullYear();
+let calendarMonth = now.getMonth();
+
+let selectedDate = null;
+let unavailableDates = [];
+let calendarLoaded = false;
+
+function getLocalDateString(year, month, day) {
+
+    const y = String(year);
+    const m = String(month + 1).padStart(2, "0");
+    const d = String(day).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+}
+
+function getTodayString() {
+    return getLocalDateString(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function showCalendarMessage(text, type = "") {
+
+    const element = $("calendarMessage");
+
+    element.textContent = text;
+    element.className = type;
+}
+
+async function loadUnavailableDates() {
+
+    try {
+
+        const data = await apiRequest(availabilityAPI);
+
+        unavailableDates = Array.isArray(data)
+            ? data
+            : (data.unavailable_dates || data.dates || []);
+
+        calendarLoaded = true;
+
+        renderCalendar();
+        updateCalendarAction();
+
+    } catch (error) {
+
+        console.error("Calendar loading error:", error);
+
+        showCalendarMessage(error.message, "error");
+    }
+}
+
+function renderCalendar() {
+
+    const daysContainer = $("calDays");
+
+    $("calMonth").textContent = new Date(calendarYear, calendarMonth, 1).toLocaleString("en-US", {
+        month: "long",
+        year: "numeric"
+    });
+
+    daysContainer.innerHTML = "";
+
+    const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+    const totalDays = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+    const todayString = getTodayString();
+
+    for (let i = 0; i < firstDay; i++) {
+        daysContainer.appendChild(createElement("div", "cal-day empty"));
+    }
+
+    for (let day = 1; day <= totalDays; day++) {
+
+        const dateString = getLocalDateString(calendarYear, calendarMonth, day);
+        const isUnavailable = unavailableDates.some(item => item.date === dateString);
+        const isPast = dateString < todayString;
+
+        const button = createElement("button", "cal-day", String(day));
+
+        button.type = "button";
+
+        if (dateString === todayString) button.classList.add("today");
+        if (isUnavailable) button.classList.add("unavailable");
+        if (dateString === selectedDate) button.classList.add("selected");
+
+        if (isPast) {
+            button.classList.add("past");
+            button.disabled = true;
+        }
+
+        button.setAttribute("aria-label", dateString + (isUnavailable ? ", unavailable" : ", open"));
+
+        button.addEventListener("click", () => selectCalendarDate(dateString));
+
+        daysContainer.appendChild(button);
+    }
+}
+
+function changeMonth(direction) {
+
+    calendarMonth += direction;
+
+    if (calendarMonth > 11) {
+        calendarMonth = 0;
+        calendarYear++;
+    } else if (calendarMonth < 0) {
+        calendarMonth = 11;
+        calendarYear--;
+    }
+
+    selectedDate = null;
+
+    $("selectedDateLabel").innerHTML = "Pick a date";
+    $("unavailableReason").value = "";
+    $("unavailableReason").disabled = true;
+
+    showCalendarMessage("");
+    updateCalendarAction();
+    renderCalendar();
+}
+
+function selectCalendarDate(dateString) {
+
+    selectedDate = dateString;
+
+    const existing = unavailableDates.find(item => item.date === dateString);
+
+    $("selectedDateLabel").innerHTML = "Selected: <b>" + formatDate(dateString) + "</b>";
+
+    const reasonInput = $("unavailableReason");
+
+    reasonInput.disabled = false;
+    reasonInput.value = existing ? existing.reason || "" : "";
+
+    updateCalendarAction();
+    renderCalendar();
+    showCalendarMessage("");
+}
+
+function updateCalendarAction() {
+
+    const button = $("calendarActionBtn");
+    const reasonInput = $("unavailableReason");
+
+    if (!selectedDate || !calendarLoaded) {
+
+        button.textContent = "Select a date";
+        button.disabled = true;
+        button.classList.remove("remove");
+        reasonInput.disabled = true;
+
+        return;
+    }
+
+    const exists = unavailableDates.some(item => item.date === selectedDate);
+
+    reasonInput.disabled = false;
+    button.disabled = false;
+
+    if (exists) {
+        button.textContent = "Make available again";
+        button.classList.add("remove");
+    } else {
+        button.textContent = "Mark unavailable";
+        button.classList.remove("remove");
+    }
+}
+
+async function toggleUnavailableDate() {
+
+    if (!selectedDate || !calendarLoaded) return;
+
+    const existing = unavailableDates.find(item => item.date === selectedDate);
+    const method = existing ? "DELETE" : "POST";
+    const button = $("calendarActionBtn");
+    const reason = $("unavailableReason").value.trim();
+
+    try {
+
+        button.disabled = true;
+        button.textContent = "Please wait...";
+
+        const result = await apiRequest(availabilityAPI, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date: selectedDate, reason: reason })
+        });
+
+        showCalendarMessage(result.message || "Availability updated.", "success");
+
+        await loadUnavailableDates();
+        updateCalendarAction();
+
+    } catch (error) {
+
+        console.error("Availability update error:", error);
+
+        showCalendarMessage(error.message, "error");
+        updateCalendarAction();
+    }
+}
+
+
+// ==========================================
+// EVENTS AND INIT
+// ==========================================
+
+$("statTotal").addEventListener("click", () => scrollToSection("allSection"));
+$("statPending").addEventListener("click", () => scrollToSection("requestsSection"));
+$("statAccepted").addEventListener("click", () => {
+    window.location.href = "/driver/accepted-bookings/";
+});
+
+$("calPrev").addEventListener("click", () => changeMonth(-1));
+$("calNext").addEventListener("click", () => changeMonth(1));
+$("calendarActionBtn").addEventListener("click", toggleUnavailableDate);
+
+loadDriverProfile();
+loadDriverBookingRequests();
+loadUnavailableDates();
+
+</script>
+
+</body>
+</html>
